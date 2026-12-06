@@ -7,9 +7,22 @@
 # Build:  docker compose --profile tools build
 # GVM:    Starts automatically with `docker compose up -d`
 #         (first run takes ~10-15 min for feed sync)
-#         Default credentials: admin / admin (auto-created by gvmd)
+#         Credentials: gvmd auto-creates admin/admin, then `redamon.sh install
+#         --gvm` rotates it to a strong GVM_PASSWORD (pinned in .env) that the app
+#         also uses. Both sides read GVM_PASSWORD, so keep them in sync.
 #         Change password: docker compose exec -u gvmd gvmd gvmd --user=admin --new-password='<password>'
+#         (then set the same value as GVM_PASSWORD in .env and recreate recon-orchestrator)
 # =============================================================================
+
+# Docker keeps a container's output in an unbounded json-file unless told
+# otherwise. Every service compose runs takes this rotation unless it sets its
+# own logging:. The build-only "tools" services are never run by compose, so
+# they go without.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 services:
 
@@ -20,12 +33,21 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: redamon-postgres
+    logging: *default-logging
+    mem_limit: ${POSTGRES_MEM:-1g}          # sized from host RAM by redamon.sh
+    pids_limit: ${POSTGRES_PIDS:-512}       # D1: fork-bomb ceiling (generous)
+    cpus: ${POSTGRES_CPUS:-0}               # 0 = no CPU limit; set in .env to pin one
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-redamon}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-redamon_secret}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set - run redamon.sh (STRIDE S13)}
       POSTGRES_DB: ${POSTGRES_DB:-redamon}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      # Loopback-only: app tier reaches Postgres over the internal `redamon`
+      # bridge (postgres:5432); host publish is debug-only. Prevents LAN/remote
+      # reach to a default-credentialed DB (STRIDE S13). Override via .env if you
+      # genuinely need host access (e.g. POSTGRES_PORT=0.0.0.0:5432 is NOT valid;
+      # instead drop the 127.0.0.1 prefix intentionally).
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
@@ -40,14 +62,33 @@ services:
   neo4j:
     image: neo4j:5.26-community
     container_name: redamon-neo4j
+    logging: *default-logging
+    # Memory governor (Part 4): container hard cap MUST exceed heap + pagecache or
+    # the JVM is OOM-killed. redamon.sh export_resource_caps sizes these to the
+    # host; the defaults keep heap+pagecache (3G) well inside the 4.5G limit.
+    mem_limit: ${NEO4J_MEM:-4608m}
+    pids_limit: ${NEO4J_PIDS:-1024}         # D1: fork-bomb ceiling (generous)
+    cpus: ${NEO4J_CPUS:-0}                   # 0 = no CPU limit; set in .env to pin one
     environment:
-      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-changeme123}
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?NEO4J_PASSWORD must be set - run redamon.sh (STRIDE S13)}
       NEO4J_PLUGINS: '["apoc"]'
-      NEO4J_dbms_security_procedures_unrestricted: apoc.*
-      NEO4J_dbms_security_procedures_allowlist: apoc.*
+      # Only the APOC that RedAmon calls is loaded: the graph restore and reference links
+      # (create/merge), LangChain's schema read in the agent (apoc.meta.data), and two pure
+      # functions the guinea-pig lab snapshots use. apoc.load.* (fetches a URL from this
+      # container), apoc.cypher.* (runs a query string past the tenant filters) and the file
+      # import/export procedures are never loaded, so a query that slips past the filters
+      # cannot reach them. A new APOC call joins this list.
+      NEO4J_dbms_security_procedures_unrestricted: apoc.create.node,apoc.create.relationship,apoc.merge.node,apoc.meta.*,apoc.convert.toJson,apoc.text.base64Encode
+      NEO4J_dbms_security_procedures_allowlist: apoc.create.node,apoc.create.relationship,apoc.merge.node,apoc.meta.*,apoc.convert.toJson,apoc.text.base64Encode
+      NEO4J_server_memory_heap_max__size: ${NEO4J_HEAP:-2g}
+      NEO4J_server_memory_heap_initial__size: ${NEO4J_HEAP:-2g}
+      NEO4J_server_memory_pagecache_size: ${NEO4J_PAGECACHE:-1g}
     ports:
-      - "${NEO4J_HTTP_PORT:-7474}:7474"
-      - "${NEO4J_BOLT_PORT:-7687}:7687"
+      # Loopback-only: the agent/webapp reach Neo4j over the internal `redamon`
+      # bridge (neo4j:7687); host publish is debug-only. Prevents LAN/remote reach
+      # to a default-credentialed graph DB (STRIDE S13).
+      - "127.0.0.1:${NEO4J_HTTP_PORT:-7474}:7474"
+      - "127.0.0.1:${NEO4J_BOLT_PORT:-7687}:7687"
     volumes:
       - neo4j_data:/data
       - neo4j_logs:/logs
@@ -62,6 +103,11 @@ services:
       start_period: 30s
     networks:
       - redamon
+      # Also on the orchestrator's isolated net so the clean half of the
+      # TruffleHog split can write the graph. Narrower than putting the
+      # privileged orchestrator on redamon-network: only Neo4j becomes
+      # reachable, and nothing new can reach the orchestrator's :8010.
+      - orchestrator-net
 
   # ===========================================================================
   # GVM / OpenVAS — Vulnerability Scanner Stack
@@ -69,10 +115,17 @@ services:
   # ===========================================================================
 
   # --- Data containers (init-only, exit after populating volumes) ---
+  # They restart on failure because gvm-ospd is gated on them via
+  # service_completed_successfully: one SIGKILL (a host OOM, a stop landing
+  # mid-copy) otherwise leaves the scanner never created, and gvmd then accepts
+  # scan tasks that nothing will ever run (issue #174).
 
   gvm-vt:
     image: registry.community.greenbone.net/community/vulnerability-tests
     container_name: redamon-gvm-vt
+    logging: *default-logging
+    mem_limit: ${GVM_DATA_MEM:-1g}    # per-loader cap; redamon.sh floors it at 512m (the feed copy OOMs below ~128m)
+    restart: on-failure:5
     environment:
       FEED_RELEASE: "24.10"
     volumes:
@@ -81,24 +134,36 @@ services:
   gvm-notus-data:
     image: registry.community.greenbone.net/community/notus-data
     container_name: redamon-gvm-notus-data
+    logging: *default-logging
+    mem_limit: ${GVM_DATA_MEM:-1g}    # per-loader cap; redamon.sh floors it at 512m (the feed copy OOMs below ~128m)
+    restart: on-failure:5
     volumes:
       - notus_data:/mnt
 
   gvm-scap-data:
     image: registry.community.greenbone.net/community/scap-data
     container_name: redamon-gvm-scap-data
+    logging: *default-logging
+    mem_limit: ${GVM_DATA_MEM:-1g}    # per-loader cap; redamon.sh floors it at 512m (the feed copy OOMs below ~128m)
+    restart: on-failure:5
     volumes:
       - scap_data:/mnt
 
   gvm-cert-bund-data:
     image: registry.community.greenbone.net/community/cert-bund-data
     container_name: redamon-gvm-cert-data
+    logging: *default-logging
+    mem_limit: ${GVM_DATA_MEM:-1g}    # per-loader cap; redamon.sh floors it at 512m (the feed copy OOMs below ~128m)
+    restart: on-failure:5
     volumes:
       - cert_data:/mnt
 
   gvm-dfn-cert-data:
     image: registry.community.greenbone.net/community/dfn-cert-data
     container_name: redamon-gvm-dfn-cert
+    logging: *default-logging
+    mem_limit: ${GVM_DATA_MEM:-1g}    # per-loader cap; redamon.sh floors it at 512m (the feed copy OOMs below ~128m)
+    restart: on-failure:5
     volumes:
       - cert_data:/mnt
     depends_on:
@@ -107,6 +172,9 @@ services:
   gvm-data-objects:
     image: registry.community.greenbone.net/community/data-objects
     container_name: redamon-gvm-data-objects
+    logging: *default-logging
+    mem_limit: ${GVM_DATA_MEM:-1g}    # per-loader cap; redamon.sh floors it at 512m (the feed copy OOMs below ~128m)
+    restart: on-failure:5
     environment:
       FEED_RELEASE: "24.10"
     volumes:
@@ -115,6 +183,9 @@ services:
   gvm-report-formats:
     image: registry.community.greenbone.net/community/report-formats
     container_name: redamon-gvm-report-formats
+    logging: *default-logging
+    mem_limit: ${GVM_DATA_MEM:-1g}    # per-loader cap; redamon.sh floors it at 512m (the feed copy OOMs below ~128m)
+    restart: on-failure:5
     environment:
       FEED_RELEASE: "24.10"
     volumes:
@@ -125,14 +196,19 @@ services:
   gvm-gpg-data:
     image: registry.community.greenbone.net/community/gpg-data
     container_name: redamon-gvm-gpg-data
+    logging: *default-logging
+    mem_limit: ${GVM_DATA_MEM:-1g}    # per-loader cap; redamon.sh floors it at 512m (the feed copy OOMs below ~128m)
+    restart: on-failure:5
     volumes:
       - gpg_data:/mnt
 
   # --- GVM runtime services ---
 
   gvm-redis:
-    image: registry.community.greenbone.net/community/redis-server
+    image: registry.community.greenbone.net/community/redis-server:stable
     container_name: redamon-gvm-redis
+    logging: *default-logging
+    mem_limit: ${GVM_REDIS_MEM:-1g}   # sized from host RAM by redamon.sh (holds the whole VT feed; routinely multi-GB)
     restart: on-failure
     volumes:
       - gvm_redis_socket:/run/redis/
@@ -140,14 +216,40 @@ services:
   gvm-postgres:
     image: registry.community.greenbone.net/community/pg-gvm:stable
     container_name: redamon-gvm-postgres
+    logging: *default-logging
+    mem_limit: ${GVM_POSTGRES_MEM:-1g}   # sized from host RAM by redamon.sh (GVM's own database)
     restart: on-failure
+    # The stale-lock cleanup runs INSIDE this container, right before postgres
+    # starts. It used to be a sibling one-shot sharing the socket volume, which
+    # deleted the LIVE socket on every repeat `up`: compose leaves an already-
+    # running service alone but still re-runs an exited one-shot, so gvmd lost
+    # its database and crash-looped while postgres still reported healthy (#174).
+    # Cleaning from inside is race-free by construction - nothing here is serving
+    # yet. The image's own entrypoint runs as root and ends in `exec gosu
+    # postgres "$@"`, so it is re-entered with its default command unchanged.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        rm -f /var/run/postgresql/.s.PGSQL.5432 \
+              /var/run/postgresql/.s.PGSQL.5432.lock \
+              /var/lib/postgresql/*/main/postmaster.pid
+        exec /usr/local/bin/entrypoint /usr/local/bin/start-postgresql
     volumes:
       - gvm_psql_data:/var/lib/postgresql
       - gvm_psql_socket:/var/run/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -h /var/run/postgresql"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
 
   gvmd:
     image: registry.community.greenbone.net/community/gvmd:stable
     container_name: redamon-gvm-gvmd
+    logging: *default-logging
+    mem_limit: ${GVMD_MEM:-3g}              # sized from host RAM by redamon.sh (gvm profile)
     restart: on-failure
     volumes:
       - gvmd_data:/var/lib/gvm
@@ -161,7 +263,7 @@ services:
       - gvm_psql_socket:/var/run/postgresql
     depends_on:
       gvm-postgres:
-        condition: service_started
+        condition: service_healthy
       gvm-scap-data:
         condition: service_completed_successfully
       gvm-cert-bund-data:
@@ -176,13 +278,34 @@ services:
   gvm-ospd:
     image: registry.community.greenbone.net/community/ospd-openvas:stable
     container_name: redamon-gvm-ospd
+    logging: *default-logging
+    mem_limit: ${GVM_OSPD_MEM:-2g}   # sized from host RAM by redamon.sh (the actual OpenVAS scanner: heaviest of the stack)
     restart: on-failure
+    hostname: ospd-openvas.local
     cap_add:
       - NET_ADMIN
       - NET_RAW
     security_opt:
       - seccomp=unconfined
       - apparmor=unconfined
+    command:
+      [
+        "ospd-openvas",
+        "-f",
+        "--config",
+        "/etc/gvm/ospd-openvas.conf",
+        # No MQTT broker ships in this stack. ospd defaults this to "localhost",
+        # where nothing listens, so it retried every 10s forever and buried the
+        # real logs (issue #177). Empty makes ospd take its "MQTT disabled" path:
+        # one honest line at startup instead of endless warnings. The cost is
+        # Notus package-level results, which need a broker either way.
+        "--mqtt-broker-address",
+        "",
+        "--notus-feed-dir",
+        "/var/lib/notus/advisories",
+        "-m",
+        "666",
+      ]
     volumes:
       - gpg_data:/etc/openvas/gnupg
       - vt_data:/var/lib/openvas/plugins
@@ -206,58 +329,467 @@ services:
     build:
       context: .
       dockerfile: recon/Dockerfile
-      network: host
     image: redamon-recon:latest
     profiles: ["tools"]
 
   vuln-scanner:
     build:
       context: .
-      dockerfile: gvm_scan/Dockerfile
+      dockerfile: scanners/gvm_scan/Dockerfile
     image: redamon-vuln-scanner:latest
     profiles: ["tools"]
 
   github-secret-hunter:
     build:
       context: .
-      dockerfile: github_secret_hunt/Dockerfile
+      dockerfile: scanners/github_secret_hunt/Dockerfile
     image: redamon-github-hunter:latest
+    profiles: ["tools"]
+
+  trufflehog-scanner:
+    build:
+      context: .
+      dockerfile: scanners/trufflehog_scan/Dockerfile
+    image: redamon-trufflehog:latest
+    profiles: ["tools"]
+
+  # WCVS (Web Cache Vulnerability Scanner) — breadth engine for the cache
+  # poisoning module. Build-only: the recon container runs it docker-in-docker.
+  # See recon/cache_scan/ and wcvs/Dockerfile.
+  wcvs:
+    build:
+      context: ./scanners/wcvs
+      dockerfile: Dockerfile
+    image: redamon-wcvs:latest
+    profiles: ["tools"]
+
+  # CodeFix build sandbox: runs the UNTRUSTED clone+build+test step of the
+  # CypherFix agent in isolation (threats T6/E10). Spawned ephemerally per job by
+  # recon_orchestrator/container_manager.py with no secrets, cap_drop=ALL,
+  # no-new-privileges, read-only rootfs, resource limits, on codefix-net (no
+  # RedAmon peer). Build-only here; never run as a long-lived compose service.
+  codefix-sandbox:
+    build:
+      context: .
+      dockerfile: scanners/codefix_sandbox/Dockerfile
+    image: redamon-codefix-sandbox:latest
+    profiles: ["tools"]
+
+  # Supply-chain DIRTY analyzer (plan Phase 0.5): the secret-free box that
+  # processes untrusted supply-chain input (tarballs, target JS, manifests).
+  # Build-only (spawned per-job by the orchestrator, hardened, network-isolated).
+  supply-chain-analyzer:
+    build:
+      context: .
+      dockerfile: scanners/supply_chain_analyzer/Dockerfile
+    image: redamon-supply-chain-analyzer:latest
+    profiles: ["tools"]
+
+  # Supply-Chain scan (L1 "Other Scans") CLEAN writer. Build-only; spawned per
+  # scan by the orchestrator (holds Neo4j creds, static offline osv pass).
+  supply-chain:
+    build:
+      context: .
+      dockerfile: scanners/supply_chain_scan/Dockerfile
+    image: redamon-supply-chain:latest
+    profiles: ["tools"]
+
+  # BadDNS (AGPL-3.0) runs isolated in its own container. RedAmon never
+  # imports or links against it -- the recon container spawns this image
+  # via Docker-in-Docker and receives NDJSON on stdout. See baddns_scan/
+  # Dockerfile and THIRD-PARTY-LICENSES.md for the license boundary.
+  baddns-scanner:
+    build:
+      context: .
+      dockerfile: scanners/baddns_scan/Dockerfile
+    image: redamon-baddns:latest
+    profiles: ["tools"]
+
+  # AI Attack Surface — deterministic offensive testing of the discovered AI
+  # surface. Built but never run directly; spawned on demand by the
+  # recon-orchestrator (Step 3), like the other tool scanners.
+  ai-attack-surface:
+    build:
+      context: .
+      dockerfile: scanners/ai_attack_surface_scan/Dockerfile
+    image: redamon-ai-attack-surface:latest
     profiles: ["tools"]
 
   # ===========================================================================
   # Backend Services
   # ===========================================================================
 
+  # V4: filtering broker for the Docker socket. The recon / partial-recon
+  # containers mount the broker's RESTRICTED socket instead of the raw
+  # /var/run/docker.sock, so a compromised recon container cannot escape to the
+  # host (no -v /:/host, no --privileged, no non-allowlisted image). The broker
+  # holds the REAL socket (it is trusted, like the orchestrator) and serves its
+  # filtered socket on the redamon_broker_socket named volume (which lives inside
+  # the Linux VM, so the unix socket is shareable on macOS + Linux). See
+  # services/docker_broker/.
+  docker-broker:
+    build: ./services/docker_broker
+    image: redamon-docker-broker:latest
+    container_name: redamon-docker-broker
+    restart: unless-stopped
+    mem_limit: ${DOCKER_BROKER_MEM:-512m}   # sized from host RAM by redamon.sh
+    pids_limit: ${DOCKER_BROKER_PIDS:-256}  # D1: fork-bomb ceiling
+    cpus: ${DOCKER_BROKER_CPUS:-0}          # 0 = no CPU limit; set in .env to pin one
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock          # real socket (forward target)
+      - redamon_broker_socket:/var/run/broker              # named volume; lives in the Linux VM so the unix socket is shareable on macOS + Linux
+      - /tmp/redamon:/tmp/redamon                           # shared scratch dir (recon output, temp files)
+    environment:
+      DOCKER_BROKER_UPSTREAM: /var/run/docker.sock
+      DOCKER_BROKER_LISTEN: /var/run/broker/docker.sock
+      # The repository root as the daemon sees it (redamon.sh runs compose from
+      # it). The broker allows binds of the few subdirectories tools mount under
+      # it (broker.py REPO_TOOL_SUBDIRS), never the root itself, which holds .env;
+      # plus the shared scratch dir /tmp/redamon. Unset: no repository path at all.
+      DOCKER_BROKER_REPO_ROOT: ${PWD:-}
+      DOCKER_BROKER_ALLOWED_VOLUMES: nuclei-templates
+      # Extra named volumes a tool may mount read-write. The broker always lists
+      # nuclei-templates; every other volume is read-only (the OSV DB, the intel).
+      DOCKER_BROKER_ALLOWED_RW_VOLUMES: ${DOCKER_BROKER_ALLOWED_RW_VOLUMES:-}
+      # Extra networks tools may inspect, create and attach to, beyond the
+      # supply-chain analyzer's and the TruffleHog verifier's bridges.
+      DOCKER_BROKER_ALLOWED_NETWORKS: ${DOCKER_BROKER_ALLOWED_NETWORKS:-}
+      # Memory governor (Part 4d): hard memory cap injected into every sibling
+      # tool container (katana/nuclei/httpx/...). A CEILING, not a reservation:
+      # the broker only lowers a request, so it must be >= the largest
+      # container_cap() a tool asks for (zap_ajax: 2 GiB envelope x 1.5 = 3 GiB)
+      # or that tool runs below the limit it was sized for.
+      # tests/test_resource_governor.py pins this default against the governor.
+      BROKER_TOOL_MEM_BYTES: ${BROKER_TOOL_MEM_BYTES:-3g}
+      # D1: fork-bomb ceiling injected into every sibling tool container
+      # (katana/nuclei/httpx/...). Was 0 (unlimited); 512 is generous per tool.
+      BROKER_TOOL_PIDS: ${BROKER_TOOL_PIDS:-512}
+      # Phase 7: cap the NUMBER of broker-owned tool containers that have not
+      # exited (created, running, restarting or PAUSED: a paused run's tools keep
+      # their places until it is resumed or stopped), which the memory governor
+      # cannot see. A create, or a start of an exited one, is refused at the cap.
+      # Generous backstop; 0 disables. Raise if legit parallel scans (each spawns
+      # a dozen tools) or several paused runs hit it.
+      BROKER_MAX_CONTAINERS: ${BROKER_MAX_CONTAINERS:-48}
+      # T1/T2: extra host prefixes a tool bind may mount READ-WRITE. Empty passes
+      # through so broker.py keeps its restrictive default (["/tmp/redamon"] only);
+      # every other source-tree bind is forced :ro. Wired here (broker has no
+      # env_file) so setting it in .env actually reaches the broker.
+      DOCKER_BROKER_ALLOWED_RW_PREFIXES: ${DOCKER_BROKER_ALLOWED_RW_PREFIXES:-}
+      # The sibling tool cap is the governor's container_cap(): envelope x
+      # headroom, clamped to the per-container ceiling. Empty keeps the defaults.
+      PER_CONTAINER_MAX: ${PER_CONTAINER_MAX:-}
+      CONTAINER_CAP_HEADROOM: ${CONTAINER_CAP_HEADROOM:-}
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /var/run/broker/docker.sock"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
   recon-orchestrator:
     build: ./recon_orchestrator
     container_name: redamon-recon-orchestrator
+    logging: *default-logging
+    mem_limit: ${RECON_ORCHESTRATOR_MEM:-1g}   # sized from host RAM by redamon.sh
+    pids_limit: ${RECON_ORCHESTRATOR_PIDS:-512}  # D1: fork-bomb ceiling
+    cpus: ${RECON_ORCHESTRATOR_CPUS:-0}          # 0 = no CPU limit; set in .env to pin one
     ports:
-      - "${RECON_ORCH_PORT:-8010}:8010"
+      # V1 isolation: bind to host loopback only. Reachable from the host (debug)
+      # but NOT from bridge containers via the gateway IP (closes the back door).
+      - "127.0.0.1:${RECON_ORCH_PORT:-8010}:8010"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./recon_orchestrator:/app
       - ./recon:/app/recon:ro
       - ./recon/output:/app/recon/output:rw
-      - ./gvm_scan:/app/gvm_scan:ro
-      - ./gvm_scan/output:/app/gvm_scan/output:rw
-      - ./github_secret_hunt:/app/github_secret_hunt:ro
-      - ./github_secret_hunt/output:/app/github_secret_hunt/output:rw
+      # graph_db source, mounted ONLY so its host path is auto-detectable. The
+      # orchestrator binds graph_db into every spawned scan container; before this
+      # it DERIVED that host path by string surgery on a sibling source path
+      # (sibling_host_path(recon_path, "graph_db")). That guess is wrong wherever
+      # Docker reports a rewritten bind Source (Docker Desktop on Windows/WSL2),
+      # Docker then silently AUTO-CREATES the missing directory, and the empty dir
+      # shadows the good copy baked into the scan image, and every spawned scan dies
+      # with "cannot import name 'Neo4jClient' from 'graph_db' (unknown location)".
+      # With this mount the path is read from Docker's own mount table instead.
+      - ./graph_db:/app/graph_db:ro
+      # The recon settings registry, mounted for the same two reasons as
+      # graph_db: the orchestrator binds it into every spawned scan container, and
+      # it can only do that if it can read its own HOST path out of Docker's
+      # mount table rather than deriving it by string surgery. A scan refuses to
+      # start without a readable registry, so a wrong path here is a failed scan
+      # and not a silently different one.
+      - ./recon_settings:/app/recon_settings:ro
+      - ./scanners/gvm_scan:/app/gvm_scan:ro
+      - ./scanners/gvm_scan/output:/app/gvm_scan/output:rw
+      - ./scanners/github_secret_hunt:/app/github_secret_hunt:ro
+      - ./scanners/github_secret_hunt/output:/app/github_secret_hunt/output:rw
+      - ./scanners/trufflehog_scan:/app/trufflehog_scan:ro
+      # The only directory a TruffleHog scan container may read from disk.
+      # Mounted here so the orchestrator can resolve its HOST path from its
+      # own mounts rather than deriving it (a bind source Docker cannot find
+      # is not an error - it is silently an empty directory).
+      - ./scanners/scan_targets:/app/scan_targets:ro
+      - ./scanners/trufflehog_scan/output:/app/trufflehog_scan/output:rw
+      # Supply-Chain scan (L1): source mounted so the orchestrator can resolve
+      # SUPPLY_CHAIN_PATH (host-path detection) and bind it into the spawned scan.
+      - ./scanners/supply_chain_scan:/app/supply_chain_scan:ro
+      - ./scanners/supply_chain_scan/output:/app/supply_chain_scan/output:rw
+      - ./scanners/ai_attack_surface_scan:/app/ai_attack_surface_scan:ro
+      # Writable on its own (the source above stays read-only) so a project's delete
+      # removes its AI-attack runs' garak output. The webapp reads it at
+      # /data/ai-attack-output; the scan container binds the source folder itself.
+      - ./scanners/ai_attack_surface_scan/output:/app/ai_attack_surface_scan/output:rw
+      # The logs root: the LogArchiver saves every scan container's output here and the
+      # log file service lists, serves and deletes it (the agent writes its own part).
+      - ./logs:/redamon-logs:rw
+      - ./mcp/nuclei-templates:/app/nuclei-templates:ro
+      - /tmp/redamon:/tmp/redamon:rw
+      # Shared with the agent: the orchestrator resolves this volume's host path
+      # (via mount auto-detection) to bind per-job worktrees into the CodeFix build
+      # sandbox it spawns (T6/E10).
+      - cypherfix-work:/app/codefix-work
+      # DB -> file reconciler: the orchestrator materialises the global TrafficMind
+      # capture config (source of truth = DB) into this shared volume so the
+      # credential-free proxy can hot-reload it. Same volume the proxy mounts at /spool.
+      - capture_spool:/spool
+      # Per-user Kali sandboxes: mounted so the orchestrator reads each folder's
+      # HOST path from Docker's mount table and creates the per-person and
+      # per-project subfolders it binds into a sandbox. No sandbox mounts them whole.
+      - ./agentic/agent-workspace:/app/agent-workspace
+      - ./mcp/output:/app/mcp-output
+      - ./mcp/servers:/app/mcp-servers:ro
     environment:
-      RECON_PATH: ${PWD}/recon
+      # Host paths are auto-detected from container mounts (no hardcoded paths needed)
       RECON_IMAGE: redamon-recon:latest
-      GVM_SCAN_PATH: ${PWD}/gvm_scan
       GVM_IMAGE: redamon-vuln-scanner:latest
-      GITHUB_HUNT_PATH: ${PWD}/github_secret_hunt
       GITHUB_HUNT_IMAGE: redamon-github-hunter:latest
-      # Forwarded to spawned recon containers (host network, so localhost)
-      NVD_API_KEY: ${NVD_API_KEY:-}
+      TRUFFLEHOG_IMAGE: redamon-trufflehog:latest
+      AI_ATTACK_SURFACE_IMAGE: redamon-ai-attack-surface:latest
+      # CodeFix build sandbox image + the docker network it attaches to (T6/E10).
+      CODEFIX_SANDBOX_IMAGE: redamon-codefix-sandbox:latest
+      CODEFIX_SANDBOX_NETWORK: redamon-codefix-net
+      # Auth (forwarded to spawned containers)
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-changeme}
+      SCANNER_API_KEY: ${SCANNER_API_KEY:-changeme}  # S3/E6 scoped scanner token
+      # Optional operator pin for the GVM stall watchdog (seconds; default 1800,
+      # 0 disables). The orchestrator has NO env_file, so a value in .env is inert
+      # unless it is named here, and it is forwarded to the scan container only
+      # when actually set.
+      GVM_NO_PROGRESS_TIMEOUT: ${GVM_NO_PROGRESS_TIMEOUT:-}
+      # Seconds between mid-scan scanner liveness re-checks (0 disables).
+      GVM_LIVENESS_INTERVAL: ${GVM_LIVENESS_INTERVAL:-}
+      # The logs root's limits (.env.example): the instance quota in GB (0: none) and
+      # the cap on one saved scan log in MB. Empty keeps the code defaults (20, 256).
+      LOGS_QUOTA_GB: ${LOGS_QUOTA_GB:-}
+      LOGS_MAX_FILE_MB: ${LOGS_MAX_FILE_MB:-}
+      # The caps a Verbose/Debug scan puts on its detail folder, in MB: one file and the
+      # whole run. Handed to each scan; the sweeper refuses a folder over the run cap.
+      # Empty keeps the code defaults (32, 512).
+      LOGS_DETAIL_MAX_FILE_MB: ${LOGS_DETAIL_MAX_FILE_MB:-}
+      LOGS_DETAIL_MAX_RUN_MB: ${LOGS_DETAIL_MAX_RUN_MB:-}
+      # Per-user Kali sandboxes. All optional: empty keeps the defaults in
+      # recon_orchestrator/sandbox_contract.py, and redamon.sh never writes them.
+      KALI_SANDBOX_IDLE_MINUTES: ${KALI_SANDBOX_IDLE_MINUTES:-}
+      KALI_SANDBOX_MAX_CONCURRENT: ${KALI_SANDBOX_MAX_CONCURRENT:-}
+      KALI_SANDBOX_PORT_POOL: ${KALI_SANDBOX_PORT_POOL:-}
+      KALI_SANDBOX_PORT_HOLD_HOURS: ${KALI_SANDBOX_PORT_HOLD_HOURS:-}
+      # Existing knob, now applied to each person's sandbox terminal.
+      TERMINAL_MAX_SESSIONS: ${TERMINAL_MAX_SESSIONS:-}
+      # Inbound API auth: the orchestrator validates this on every request (except
+      # /health). Shared ONLY with the webapp — deliberately NOT forwarded to the
+      # spawned recon/scan containers, so a compromised recon container (which does
+      # hold INTERNAL_API_KEY) still cannot drive the orchestration API.
+      ORCHESTRATOR_API_KEY: ${ORCHESTRATOR_API_KEY:-changeme}
+      # HTTP traffic capture (Phase 1): the orchestrator spawns/stops the proxy +
+      # ingest pair on the toggle. It passes the scoped INSERT-only DSN to the
+      # ingest (role created once via capture_proxy/sql/001). The proxy stays
+      # credential-free; the orchestrator never puts DB creds on it.
+      TRAFFIC_INGEST_DATABASE_URL: ${TRAFFIC_INGEST_DATABASE_URL:-}
+      CAPTURE_PROXY_IMAGE: ${CAPTURE_PROXY_IMAGE:-redamon-capture-proxy:latest}
+      CAPTURE_PROXY_PORT: ${CAPTURE_PROXY_PORT:-8888}
+      CAPTURE_PROXY_MAX_BODY_KB: ${CAPTURE_PROXY_MAX_BODY_KB:-64}
+      CAPTURE_PROXY_STORE_BODIES: ${CAPTURE_PROXY_STORE_BODIES:-true}
+      CAPTURE_STORE_REQ_BODIES: ${CAPTURE_STORE_REQ_BODIES:-true}
+      CAPTURE_STORE_RESP_BODIES: ${CAPTURE_STORE_RESP_BODIES:-true}
+      CAPTURE_MAX_STORE_MB: ${CAPTURE_MAX_STORE_MB:-5}
+      CAPTURE_BODY_RULES: ${CAPTURE_BODY_RULES:-}
+      CAPTURE_PROXY_REDACT_SECRETS: ${CAPTURE_PROXY_REDACT_SECRETS:-true}
+      CAPTURE_BLOCKED_IPS: ${CAPTURE_BLOCKED_IPS:-}
+      # The orchestrator's OWN trusted webapp URL for credentialed pre-flight
+      # calls (RoE / hard-guardrail). Reachable by DNS now that V1 put the
+      # orchestrator on a shared net with the webapp. NOT the client-supplied
+      # localhost:3000 (that is for host-network spawned scan containers).
+      WEBAPP_API_URL: http://webapp:3000
+      # V2: webapp URL forwarded to *spawned* scan containers. They run on the
+      # HOST network, so they reach the webapp via the host-published port
+      # (localhost:3000), not the `webapp` DNS name. Server-controlled, never the
+      # client-supplied request.webapp_api_url (which would be an SSRF/key-leak).
+      SPAWNED_WEBAPP_API_URL: http://localhost:3000
+      # Recon circuit breakers (recon/helpers/circuit_breaker.py). Only the exact
+      # value "off" disables them: every failing dependency is then called for
+      # every item again. Coverage recording and the prune guard stay on. Apply
+      # with `docker compose up -d recon-orchestrator`; takes effect next scan.
+      RECON_CIRCUIT_BREAKERS: ${RECON_CIRCUIT_BREAKERS:-on}
+      # Seconds a stopped recon or partial-recon run may land its queued graph
+      # writes and apply the mute rules before it is killed. Blank means 45.
+      RECON_STOP_GRACE_S: ${RECON_STOP_GRACE_S:-}
+      # Test labs only: point Shodan / InternetDB at a stub API. Leave unset.
+      SHODAN_API_BASE: ${SHODAN_API_BASE:-}
+      SHODAN_INTERNETDB_BASE: ${SHODAN_INTERNETDB_BASE:-}
+      # urlscan lab only (testing/guinea_pigs/urlscan_lab): a fake urlscan and an
+      # extra CDN edge prefix, forwarded ONLY into the scans of the projects listed
+      # in REDAMON_LAB_PROJECT_IDS. Leave all three unset in a deployment.
+      URLSCAN_API_BASE: ${URLSCAN_API_BASE:-}
+      REDAMON_LAB_CDN_PREFIXES: ${REDAMON_LAB_CDN_PREFIXES:-}
+      REDAMON_LAB_PROJECT_IDS: ${REDAMON_LAB_PROJECT_IDS:-}
+      # HMAC key for secrets seen in URLs (urlscan Secret.value_hmac), generated in
+      # .env by redamon.sh. NO default on purpose: a fixed one would make the HMAC
+      # a public, reversible hash. Empty -> no value_hmac is written.
+      REDAMON_SECRET_HMAC_KEY: ${REDAMON_SECRET_HMAC_KEY:-}
+      # Scan Timeline — Scan Scheduler worker (plan Section 7.2). It ticks here
+      # (the orchestrator owns admission + spawn) and asks the webapp to run each
+      # due schedule through the same start path a manual scan uses. Listed
+      # explicitly because the orchestrator has NO env_file: a value set only in
+      # .env would be silently inert here.
+      SCAN_SCHEDULER_ENABLED: ${SCAN_SCHEDULER_ENABLED:-true}
+      SCAN_SCHEDULER_TICK_SECONDS: ${SCAN_SCHEDULER_TICK_SECONDS:-60}
+      # Scan Queue dispatcher (Phase 2). The orchestrator has no env_file, so these
+      # are inert unless listed here. MAX_CONCURRENT is the REAL ceiling (the
+      # ledger count cap is None when RECON_MAX_CONCURRENT_GLOBAL is unset).
+      JOB_QUEUE_DISPATCHER_ENABLED: ${JOB_QUEUE_DISPATCHER_ENABLED:-true}
+      JOB_QUEUE_TICK_SECONDS: ${JOB_QUEUE_TICK_SECONDS:-20}
+      JOB_QUEUE_MAX_CONCURRENT: ${JOB_QUEUE_MAX_CONCURRENT:-4}
+      JOB_QUEUE_MIN_FREE_DISK: ${JOB_QUEUE_MIN_FREE_DISK:-10737418240}
+      TRAFFIC_MAINTENANCE_INTERVAL: ${TRAFFIC_MAINTENANCE_INTERVAL:-3600}
+      # How often the orchestrator asks the webapp to prune dead MCP tokens.
+      # Wired HERE because recon-orchestrator has NO env_file: a value set only
+      # in .env is silently inert (the documented 6.2.7 class of bug).
+      MCP_TOKEN_PRUNE_INTERVAL: ${MCP_TOKEN_PRUNE_INTERVAL:-86400}
+      # Plugin reconciliation tick (TD-20).
+      PLUGIN_RECONCILE_INTERVAL: ${PLUGIN_RECONCILE_INTERVAL:-300}
+      # Seconds between RBAC expiry sweeps (expired shares, overrides, links).
+      RBAC_SWEEP_INTERVAL: ${RBAC_SWEEP_INTERVAL:-300}
+      # D3: global + per-user concurrent-scan ceilings enforced at admission.
+      # SAFE, GENEROUS DEFAULTS so unset resolves to a real limit (never "no cap").
+      RECON_MAX_CONCURRENT_GLOBAL: ${RECON_MAX_CONCURRENT_GLOBAL:-30}
+      RECON_MAX_CONCURRENT_PER_USER: ${RECON_MAX_CONCURRENT_PER_USER:-30}
+      # D1: per-spawned-container CPU + PID ceilings (resource governor). Empty
+      # passes through so container_manager.py keeps its safe code defaults
+      # (CPU_FRACTION 0.5 of host cores, PER_CONTAINER_CPUS 0 = no absolute ceiling,
+      # PIDS_MAX 512). Wired here (orchestrator has no env_file) so setting them in
+      # .env actually reaches the orchestrator instead of being silently inert.
+      CONTAINER_CPU_FRACTION: ${CONTAINER_CPU_FRACTION:-}
+      PER_CONTAINER_CPUS: ${PER_CONTAINER_CPUS:-}
+      CONTAINER_PIDS_MAX: ${CONTAINER_PIDS_MAX:-}
+      # Offline OSV database: lazy-on-scan auto-refresh (supply-chain feature).
+      # Same env_file caveat as above - wired explicitly or .env is inert. Safe
+      # defaults need no .env edit: refresh ON, npm only, 24h TTL, 15m ceiling.
+      # Set OSV_DB_AUTO_REFRESH=false for a strictly air-gapped deployment.
+      OSV_DB_AUTO_REFRESH: ${OSV_DB_AUTO_REFRESH:-true}
+      # ALL supported ecosystems by default. Only npm used to be listed, so a
+      # PyPI/Go/Maven DB an operator synced by hand was never refreshed and
+      # silently went stale - new advisories for it would never be seen.
+      # Full coverage costs ~279 MB vs ~208 MB for npm alone (measured
+      # 2026-08-07); the other seven are ~71 MB combined.
+      OSV_DB_ECOSYSTEMS: ${OSV_DB_ECOSYSTEMS:-npm,PyPI,Go,Maven,crates.io,Packagist,RubyGems,NuGet}
+      OSV_DB_TTL_SECONDS: ${OSV_DB_TTL_SECONDS:-86400}
+      OSV_DB_REFRESH_TIMEOUT: ${OSV_DB_REFRESH_TIMEOUT:-900}
+      # Supply-chain incident intel (supplychainattack.org): same lazy-on-scan
+      # auto-refresh contract as the OSV DB above, and the SAME env_file caveat -
+      # without these lines a .env entry is silently inert and the intel would
+      # never refresh. Set SCA_INTEL_AUTO_REFRESH=false for an air-gapped deploy.
+      SCA_INTEL_AUTO_REFRESH: ${SCA_INTEL_AUTO_REFRESH:-true}
+      SCA_INTEL_TTL_SECONDS: ${SCA_INTEL_TTL_SECONDS:-86400}
+      # Retry floor after a FAILED or REJECTED fetch. The envelope contract keeps
+      # the previous files on rejection, so manifest.json never advances and a
+      # TTL-only check would re-fetch on every single scan spawn while the feed
+      # stays broken.
+      SCA_INTEL_RETRY_SECONDS: ${SCA_INTEL_RETRY_SECONDS:-3600}
+      # 120s, not the OSV path's 900s: the feed is ~5 MB, so a bigger ceiling
+      # would only ever mean a hung fetch sitting on the scan-spawn path.
+      SCA_INTEL_REFRESH_TIMEOUT: ${SCA_INTEL_REFRESH_TIMEOUT:-120}
+      # Unlike the OSV DB this MAY bootstrap a cold volume on the scan path: the
+      # OSV cold guard exists only because its first download is ~208 MB.
+      SCA_INTEL_BOOTSTRAP_ON_SCAN: ${SCA_INTEL_BOOTSTRAP_ON_SCAN:-true}
+      # Supply-chain DIRTY analyzer caps. Same env_file caveat again: these are
+      # documented in .env.example and read by container_manager.py, but without
+      # these lines .env was silently inert and the knobs did nothing. ALL pass
+      # through EMPTY on purpose - an empty value means "no operator override",
+      # which hands the ceiling back to the memory governor (envelope x headroom,
+      # ~1.5 GB, shrinking on a starved host). Setting SUPPLY_CHAIN_ANALYZER_MEM
+      # pins a fixed cap and opts the container out of the governor. The
+      # orchestrator forwards whichever of these are set into every spawned
+      # recon/L1 scan container, so the second spawn implementation
+      # (supply_chain_common.analyzer_dispatch) resolves them identically.
+      SUPPLY_CHAIN_ANALYZER_MEM: ${SUPPLY_CHAIN_ANALYZER_MEM:-}
+      SUPPLY_CHAIN_ANALYZER_PIDS: ${SUPPLY_CHAIN_ANALYZER_PIDS:-}
+      SUPPLY_CHAIN_ANALYZER_NANOCPUS: ${SUPPLY_CHAIN_ANALYZER_NANOCPUS:-}
+      # Memory-governor admission knobs (scan reservation ledger). Same rationale
+      # as the D1 CPU/PID caps above: the orchestrator has NO env_file, so these
+      # are wired explicitly or setting them in .env is silently inert. All pass
+      # through empty, so unset keeps the safe code/profile defaults
+      # (resource_governor.py + resource_profile.default.json). RECON_JOB_ENVELOPE_MEM
+      # is the documented lever a small host lowers when a scan is wrongly refused
+      # for "not enough free memory" — it MUST reach the orchestrator to work.
+      REDAMON_MEM_GOVERNOR: ${REDAMON_MEM_GOVERNOR:-}
+      OS_HEADROOM_MEM: ${OS_HEADROOM_MEM:-}
+      SERVICE_BASELINE_MEM: ${SERVICE_BASELINE_MEM:-}
+      # Caps for the containers the ORCHESTRATOR spawns itself. The orchestrator
+      # has no env_file, so a var reaches it only by being listed here -- without
+      # these the allocator's values were computed, written to .env, and then
+      # ignored at spawn time: capture-proxy ran at the hardcoded 384m and
+      # traffic-ingest at 256m on a 31.7 GB host, verified live.
+      CAPTURE_PROXY_MEM: ${CAPTURE_PROXY_MEM:-}
+      TRAFFIC_INGEST_MEM: ${TRAFFIC_INGEST_MEM:-}
+      CODEFIX_SANDBOX_MEM: ${CODEFIX_SANDBOX_MEM:-}
+      RECON_JOB_ENVELOPE_MEM: ${RECON_JOB_ENVELOPE_MEM:-}
+      RESOURCE_PROFILE_PATH: ${RESOURCE_PROFILE_PATH:-}
+      RESOURCE_PROFILE_DEFAULT_PATH: ${RESOURCE_PROFILE_DEFAULT_PATH:-}
+      MEM_SAFETY_TOLERANCE: ${MEM_SAFETY_TOLERANCE:-}
+      MEM_BUDGET_FRACTION: ${MEM_BUDGET_FRACTION:-}
+      MEM_SCALE_HIGH: ${MEM_SCALE_HIGH:-}
+      MEM_SCALE_LOW: ${MEM_SCALE_LOW:-}
+      MEM_SCALE_FLOOR: ${MEM_SCALE_FLOOR:-}
+      MEM_READ_TTL_S: ${MEM_READ_TTL_S:-}
+      PER_CONTAINER_MAX: ${PER_CONTAINER_MAX:-}
+      CONTAINER_CAP_HEADROOM: ${CONTAINER_CAP_HEADROOM:-}
+      # Forwarded to spawned recon containers (host network, so localhost).
+      # NOT this service's own connection - see ORCHESTRATOR_NEO4J_URI below.
       NEO4J_URI: bolt://localhost:7687
+      # The orchestrator's OWN Neo4j connection, used by the clean half of the
+      # TruffleHog dirty/clean split. This process is on the compose network, so
+      # it reaches Neo4j by service name, not localhost.
+      ORCHESTRATOR_NEO4J_URI: ${ORCHESTRATOR_NEO4J_URI:-bolt://neo4j:7687}
       NEO4J_USER: neo4j
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-changeme123}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?NEO4J_PASSWORD must be set - run redamon.sh (STRIDE S13)}
+      # Agent API for AI hooks in recon (e.g., FFuf AI-extension inference).
+      # Spawned recon containers run on host network, so reach the agent via
+      # its host-mapped port (default 8090) rather than the docker-network name.
+      AGENT_API_URL: http://localhost:${AGENT_PORT:-8090}
       # GVM connection settings (forwarded to spawned vuln-scanner containers)
       GVM_SOCKET_PATH: /run/gvmd/gvmd.sock
       GVM_USERNAME: admin
       GVM_PASSWORD: ${GVM_PASSWORD:-admin}
+      # On-demand local LLM (Ollama) judge/attacker for the AI Attack Surface
+      # layer. Spawned on scan launch, torn down when the last job finishes;
+      # weights persist in the redamon_llm_models volume. Host network -> the
+      # spawned scan containers reach it at localhost:11434.
+      LOCAL_LLM_IMAGE: ${LOCAL_LLM_IMAGE:-ollama/ollama:latest}
+      LOCAL_LLM_MODEL: ${LOCAL_LLM_MODEL:-qwen2.5:7b}
+      LOCAL_LLM_PORT: ${LOCAL_LLM_PORT:-11434}
+      LOCAL_LLM_GPU: ${LOCAL_LLM_GPU:-}
+      # Phase 7: RAM cap on the Ollama judge (was uncapped). Raise for a larger
+      # judge model; set to 0/none to disable (e.g. GPU or a very large model).
+      LOCAL_LLM_MEM: ${LOCAL_LLM_MEM:-8g}
+      # V1 isolation: the on-demand Ollama judge must spawn on the orchestrator's
+      # own (worker-isolated) network so the orchestrator reaches it by DNS.
+      LOCAL_LLM_NETWORK: redamon-orchestrator-net
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8010/health"]
@@ -265,101 +797,155 @@ services:
       timeout: 10s
       retries: 3
       start_period: 10s
+    # V1 isolation: orchestrator lives on its own network, NOT on `redamon`, so a
+    # compromised worker cannot reach the privileged orchestration API. Only the
+    # webapp (multi-homed) and the Ollama judge share this network.
     networks:
-      - redamon
+      - orchestrator-net
+
+  # ===========================================================================
+  # Kali sandbox image (build only — not a running service)
+  # The orchestrator starts one container per person from it
+  # (recon_orchestrator/sandbox_manager.py). Build with:
+  #   docker compose --profile tools build kali-sandbox
+  # ===========================================================================
 
   kali-sandbox:
     build:
       context: ./mcp
       dockerfile: kali-sandbox/Dockerfile
-      network: host
-    container_name: redamon-kali
-    dns:
-      - 8.8.8.8
-      - 8.8.4.4
-    hostname: kali-sandbox
-    cap_add:
-      - NET_ADMIN
-      - NET_RAW
-      - SYS_PTRACE
-    security_opt:
-      - seccomp:unconfined
-    ports:
-      - "${MCP_NETWORK_RECON_PORT:-8000}:8000"
-      - "${MCP_NUCLEI_PORT:-8002}:8002"
-      - "${MCP_METASPLOIT_PORT:-8003}:8003"
-      - "${MCP_NMAP_PORT:-8004}:8004"
-      - "8013:8013"
-      - "8014:8014"
-      - "4444:4444"
-    volumes:
-      - ./mcp/servers:/opt/mcp_servers
-      - ./mcp/output:/opt/output
-      - ./mcp/nuclei-templates:/opt/nuclei-templates:ro
-    environment:
-      PYTHONUNBUFFERED: "1"
-      MCP_TRANSPORT: sse
-      MCP_HOST: 0.0.0.0
-      NETWORK_RECON_PORT: "8000"
-      NUCLEI_PORT: "8002"
-      METASPLOIT_PORT: "8003"
-      NMAP_PORT: "8004"
-      MSF_PROGRESS_PORT: "8013"
-      HYDRA_PROGRESS_PORT: "8014"
-      MSF_AUTO_UPDATE: "${MSF_AUTO_UPDATE:-true}"
-      NUCLEI_AUTO_UPDATE: "${NUCLEI_AUTO_UPDATE:-true}"
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "python3", "-c", "import socket; s=socket.socket(); s.connect(('localhost', 8000)); s.close()"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 180s
-    networks:
-      redamon:
-      pentest-net:
+      args:
+        MSF_REFRESH_STAMP: "${MSF_REFRESH_STAMP:-}"
+    image: redamon-kali-sandbox:latest
+    profiles: ["tools"]
 
   agent:
-    build: ./agentic
+    build:
+      context: .
+      dockerfile: agentic/Dockerfile
+      args:
+        SKIP_KB: "${SKIP_KB:-false}"
+        TORCH_INDEX_URL: "${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cpu}"
     container_name: redamon-agent
+    logging: *default-logging
+    mem_limit: ${AGENT_MEM:-3g}             # sized from host RAM by redamon.sh
+    pids_limit: ${AGENT_PIDS:-1024}         # D1: fork-bomb ceiling (generous)
+    cpus: ${AGENT_CPUS:-0}                   # 0 = no CPU limit; set in .env to pin one
+    env_file:
+      - path: .env
+        required: false
     ports:
       - "${AGENT_PORT:-8090}:8080"
     environment:
       # Neo4j (internal docker network)
       NEO4J_URI: bolt://neo4j:7687
       NEO4J_USER: neo4j
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-changeme123}
-      # AI provider keys (from root .env)
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_COMPAT_BASE_URL: ${OPENAI_COMPAT_BASE_URL:-}
-      OPENAI_COMPAT_API_KEY: ${OPENAI_COMPAT_API_KEY:-}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
-      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
-      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?NEO4J_PASSWORD must be set - run redamon.sh (STRIDE S13)}
       # WebSocket config
       WS_HEARTBEAT_INTERVAL: "30"
       WS_TIMEOUT: "300"
       WS_MAX_MESSAGE_SIZE: "10485760"
-      # MCP tool servers (internal docker network)
-      MCP_NETWORK_RECON_URL: http://kali-sandbox:8000/sse
-      MCP_NMAP_URL: http://kali-sandbox:8004/sse
-      MCP_METASPLOIT_URL: http://kali-sandbox:8003/sse
-      MCP_METASPLOIT_PROGRESS_URL: http://kali-sandbox:8013/progress
-      MCP_HYDRA_PROGRESS_URL: http://kali-sandbox:8014/progress
+      # D10: fs_extract zip/tar/gz decompression caps (generous safe defaults).
+      FS_EXTRACT_MAX_ENTRIES: ${FS_EXTRACT_MAX_ENTRIES:-5000}
+      FS_EXTRACT_MAX_TOTAL_BYTES: ${FS_EXTRACT_MAX_TOTAL_BYTES:-524288000}
+      # Workspace folder/archive uploads and URL imports (README.DEV §8).
+      WORKSPACE_IMPORT_MAX_BYTES: ${WORKSPACE_IMPORT_MAX_BYTES:-2147483648}
+      WORKSPACE_IMPORT_MAX_ENTRIES: ${WORKSPACE_IMPORT_MAX_ENTRIES:-50000}
+      WORKSPACE_IMPORT_MIN_FREE_BYTES: ${WORKSPACE_IMPORT_MIN_FREE_BYTES:-1073741824}
+      WORKSPACE_IMPORT_MAX_JOBS: ${WORKSPACE_IMPORT_MAX_JOBS:-4}
+      WORKSPACE_IMPORT_WORKERS: ${WORKSPACE_IMPORT_WORKERS:-2}
+      # Must stay well under the 60 MB request cap of the Next proxy and nginx.
+      WORKSPACE_UPLOAD_CHUNK_BYTES: ${WORKSPACE_UPLOAD_CHUNK_BYTES:-8388608}
+      WORKSPACE_UPLOAD_SESSION_IDLE_SEC: ${WORKSPACE_UPLOAD_SESSION_IDLE_SEC:-3600}
+      # Kill switch for import-from-URL (any value but true/1/yes turns it off).
+      WORKSPACE_URL_IMPORT_ENABLED: ${WORKSPACE_URL_IMPORT_ENABLED:-true}
+      # The scan dispatcher's disk floor: imports never take the disk below it.
+      JOB_QUEUE_MIN_FREE_DISK: ${JOB_QUEUE_MIN_FREE_DISK:-10737418240}
+      # Seconds one model call waits, in total, for a provider's rate limit (429)
+      # to clear before it fails; 0 turns the waiting off (llm_retry.py).
+      LLM_RATE_LIMIT_MAX_WAIT_S: ${LLM_RATE_LIMIT_MAX_WAIT_S:-120}
+      # Agent in the Loop: an external MCP client answers the model calls of a
+      # chat run (agentic/agent_in_the_loop). On by default; the webapp reads
+      # the same switch. The tunables are bounded in code (a bad value warns).
+      AGENT_IN_THE_LOOP_ENABLED: ${AGENT_IN_THE_LOOP_ENABLED:-true}
+      LOOP_STEP_DEADLINE_S: ${LOOP_STEP_DEADLINE_S:-3600}
+      LOOP_LEASE_S: ${LOOP_LEASE_S:-90}
+      LOOP_WAIT_MAX_S: ${LOOP_WAIT_MAX_S:-55}
+      LOOP_PAGE_CHARS: ${LOOP_PAGE_CHARS:-40000}
+      LOOP_ANSWER_MAX_CHARS: ${LOOP_ANSWER_MAX_CHARS:-262144}
+      LOOP_MAX_OPEN_STEPS_PER_USER: ${LOOP_MAX_OPEN_STEPS_PER_USER:-16}
+      LOOP_NO_DRIVER_GRACE_S: ${LOOP_NO_DRIVER_GRACE_S:-1800}
+      LOOP_DRIVER_SEEN_S: ${LOOP_DRIVER_SEEN_S:-60}
+      LOOP_STATE_TTL_S: ${LOOP_STATE_TTL_S:-3600}
+      # Secret used to verify short-lived agent-WebSocket tickets on the /ws/agent
+      # init frame (STRIDE S6). Must match the webapp's AGENT_WS_TICKET_SECRET.
+      # Empty → the agent refuses every WebSocket (close 1008, fail-closed).
+      AGENT_WS_TICKET_SECRET: "${AGENT_WS_TICKET_SECRET:-}"
+      # The shared Kali container's two tokens. redamon.sh still writes them to .env
+      # only for the single-host deploy's secrets gate; the env_file above would hand
+      # them to the agent, so they are blanked here (each sandbox has its own).
+      MCP_AUTH_TOKEN: ""
+      TUNNEL_AUTH_TOKEN: ""
       # Webapp API (internal docker network)
       WEBAPP_API_URL: http://webapp:3000
+      # Docker host's LAN IP, detected by redamon.sh (export_host_lan_ip). The
+      # agent suggests it as the reverse-shell LHOST since it cannot discover the
+      # host's routable address from inside the 172.x sandbox (issue #180). Empty
+      # when detection fails -> the agent asks the operator instead.
+      HOST_LAN_IP: ${HOST_LAN_IP:-}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-changeme}
+      SCANNER_API_KEY: ${SCANNER_API_KEY:-changeme}  # S3/E6 scoped scanner token
+      # Knowledge Base
+      KB_ENABLED: "${KB_ENABLED:-false}"
+      KB_PATH: /app/knowledge_base/data
+      # The agent embeds every KB query, so it needs the same embedder choice as
+      # kb-refresh, which embeds the documents. Empty keeps the local model.
+      KB_EMBEDDING_USE_API: ${KB_EMBEDDING_USE_API:-}
+      KB_EMBEDDING_API_BASE_URL: ${KB_EMBEDDING_API_BASE_URL:-}
+      KB_EMBEDDING_API_KEY: ${KB_EMBEDDING_API_KEY:-}
+      KB_EMBEDDING_API_MODEL: ${KB_EMBEDDING_API_MODEL:-}
+      # Session, background-job and billed-LLM caps (websocket_api.py,
+      # job_runner.py, llm_guard.py). Empty keeps the code defaults.
+      MAX_AGENT_SESSIONS: ${MAX_AGENT_SESSIONS:-}
+      MAX_BACKGROUND_JOBS: ${MAX_BACKGROUND_JOBS:-}
+      LLM_GUARD_RATE_CAPACITY: ${LLM_GUARD_RATE_CAPACITY:-}
+      LLM_GUARD_RATE_REFILL_PER_SEC: ${LLM_GUARD_RATE_REFILL_PER_SEC:-}
+      LLM_GUARD_DAILY_CALL_CAP: ${LLM_GUARD_DAILY_CALL_CAP:-}
+      # Where the agent writes its logs: the ./logs mount below, and nowhere else.
+      # Without it the agent writes no log file (console only) and says so at start.
+      REDAMON_LOGS_DIR: /redamon-logs
+      # Fireteam requires AsyncPostgresSaver for safe mid-wave checkpointing.
+      PERSISTENT_CHECKPOINTER: "true"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-redamon}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set - run redamon.sh (STRIDE S13)}@postgres:5432/${POSTGRES_DB:-redamon}"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    # The agent joins every per-user Kali sandbox network; with forwarding on, a
+    # sandbox (it holds NET_ADMIN) could route through it into redamon-network.
+    sysctls:
+      net.ipv4.ip_forward: "0"
     volumes:
-      - ./agentic:/app
-      - ./agentic/logs:/app/logs
+      # MCP preset data (mcp_memory.json, sandbox/), not logs. The container path stays
+      # /app/logs because saved MCP servers keep it in their arguments.
+      - ./agentic/mcp-data:/app/logs
+      # The logs root: each chat session's, Triage run's and CodeFix session's log in
+      # its project's folder (agentic/logging_config.py); the orchestrator serves them.
+      - ./logs:/redamon-logs:rw
+      - ./agentic/skills:/app/skills:ro
+      - ./agentic/community-skills:/app/community-skills:ro
+      # AI Navigator's docs route reads the wiki at answer time (index rebuilt within 60 s of a change).
+      - ./redamon.wiki:/app/wiki:ro
+      - cypherfix-repos:/tmp/cypherfix-repos
+      # CodeFix working trees: the agent clones here; the orchestrator bind-mounts
+      # each per-job worktree into an isolated build sandbox (T6/E10).
+      - cypherfix-work:/app/codefix-work
+      - ./services/knowledge_base/kb_config.yaml:/app/knowledge_base/kb_config.yaml:ro
+      - ./services/knowledge_base/data:/app/knowledge_base/data
+      # Per-project workspace — fs_* tools, output offloading, background jobs
+      - ./agentic/agent-workspace:/workspace
     depends_on:
       neo4j:
         condition: service_healthy
-      kali-sandbox:
+      postgres:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
@@ -372,35 +958,318 @@ services:
       - redamon
 
   # ===========================================================================
+  # Knowledge Base Refresh Sidecar
+  # ===========================================================================
+  # Opt-in scheduled refresh for KB data sources. Reuses the agent image so we
+  # don't have to rebuild anything separately. Shares the kb_data volume with
+  # the agent so updates are immediately visible without restarting the agent.
+  #
+  # Schedule:
+  #   - Daily 03:00 UTC: NVD incremental update (~60 new CVEs/day)
+  #   - Mondays 04:00 UTC: ExploitDB + Nuclei templates
+  #   - 1st of month 05:00 UTC: GTFOBins + LOLBAS
+  #
+  # Enable with:
+  #   KB_REFRESH_ENABLED=true docker compose --profile kb-refresh up -d kb-refresh
+  #
+  # Or via redamon.sh once that integration lands. Default is OFF — users opt in.
+  # ===========================================================================
+
+  kb-refresh:
+    profiles: ["kb-refresh"]
+    build:
+      context: .
+      dockerfile: agentic/Dockerfile
+      args:
+        TORCH_INDEX_URL: "${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cpu}"
+    image: redamon-agent
+    container_name: redamon-kb-refresh
+    logging: *default-logging
+    environment:
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?NEO4J_PASSWORD must be set - run redamon.sh (STRIDE S13)}
+      KB_PATH: /app/knowledge_base/data
+      NVD_API_KEY: "${NVD_API_KEY:-}"
+      KB_EMBEDDING_USE_API: ${KB_EMBEDDING_USE_API:-}
+      KB_EMBEDDING_API_BASE_URL: ${KB_EMBEDDING_API_BASE_URL:-}
+      KB_EMBEDDING_API_KEY: ${KB_EMBEDDING_API_KEY:-}
+      KB_EMBEDDING_API_MODEL: ${KB_EMBEDDING_API_MODEL:-}
+    volumes:
+      - ./services/knowledge_base/kb_config.yaml:/app/knowledge_base/kb_config.yaml:ro
+      - kb_data:/app/knowledge_base/data
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    restart: unless-stopped
+    mem_limit: ${KB_REFRESH_MEM:-4g}        # sized from host RAM by redamon.sh (kb profile)
+    pids_limit: ${KB_REFRESH_PIDS:-512}
+    cap_drop:
+      - ALL
+    networks:
+      - redamon
+    # Sleep loop scheduler — runs source updates on cadence.
+    # Production setups should replace this with a real cron container or
+    # external scheduler (host cron, systemd timer, GitHub Actions).
+    command: >
+      sh -c '
+      echo "[KB-REFRESH] sidecar started at $$(date -u +%Y-%m-%dT%H:%M:%SZ)";
+      while true; do
+        DAY_OF_WEEK=$$(date -u +%u);
+        DAY_OF_MONTH=$$(date -u +%d);
+        HOUR=$$(date -u +%H);
+
+        echo "[KB-REFRESH $$(date -u +%Y-%m-%dT%H:%M:%SZ)] daily NVD refresh";
+        python -m knowledge_base.curation.data_ingestion \
+          --source nvd \
+          --neo4j-uri bolt://neo4j:7687 \
+          --neo4j-user neo4j \
+          --neo4j-password $$NEO4J_PASSWORD \
+          $${NVD_API_KEY:+--nvd-key $$NVD_API_KEY} \
+          || echo "[KB-REFRESH] NVD refresh failed";
+
+        if [ "$$DAY_OF_WEEK" = "1" ]; then
+          echo "[KB-REFRESH $$(date -u +%Y-%m-%dT%H:%M:%SZ)] weekly ExploitDB + Nuclei refresh";
+          python -m knowledge_base.curation.data_ingestion --source exploitdb \
+            --neo4j-uri bolt://neo4j:7687 --neo4j-user neo4j --neo4j-password $$NEO4J_PASSWORD \
+            || echo "[KB-REFRESH] ExploitDB refresh failed";
+          python -m knowledge_base.curation.data_ingestion --source nuclei \
+            --neo4j-uri bolt://neo4j:7687 --neo4j-user neo4j --neo4j-password $$NEO4J_PASSWORD \
+            || echo "[KB-REFRESH] Nuclei refresh failed";
+        fi;
+
+        if [ "$$DAY_OF_MONTH" = "01" ]; then
+          echo "[KB-REFRESH $$(date -u +%Y-%m-%dT%H:%M:%SZ)] monthly GTFOBins + LOLBAS refresh";
+          python -m knowledge_base.curation.data_ingestion --source gtfobins \
+            --neo4j-uri bolt://neo4j:7687 --neo4j-user neo4j --neo4j-password $$NEO4J_PASSWORD \
+            || echo "[KB-REFRESH] GTFOBins refresh failed";
+          python -m knowledge_base.curation.data_ingestion --source lolbas \
+            --neo4j-uri bolt://neo4j:7687 --neo4j-user neo4j --neo4j-password $$NEO4J_PASSWORD \
+            || echo "[KB-REFRESH] LOLBAS refresh failed";
+        fi;
+
+        echo "[KB-REFRESH $$(date -u +%Y-%m-%dT%H:%M:%SZ)] sleeping 24h until next refresh";
+        sleep 86400;
+      done
+      '
+
+  # ===========================================================================
   # Frontend
   # ===========================================================================
 
   webapp:
-    build: ./webapp
+    build:
+      context: ./webapp
+      args:
+        REDAMON_VERSION: "${REDAMON_VERSION:-0.0.0}"
     container_name: redamon-webapp
+    logging: *default-logging
+    mem_limit: ${WEBAPP_MEM:-1g}            # sized from host RAM by redamon.sh
+    pids_limit: ${WEBAPP_PIDS:-512}         # D1: fork-bomb ceiling (generous)
+    cpus: ${WEBAPP_CPUS:-0}                  # 0 = no CPU limit; set in .env to pin one
     ports:
       - "${WEBAPP_PORT:-3000}:3000"
     environment:
       # PostgreSQL (Prisma)
-      DATABASE_URL: "postgresql://${POSTGRES_USER:-redamon}:${POSTGRES_PASSWORD:-redamon_secret}@postgres:5432/${POSTGRES_DB:-redamon}"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-redamon}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set - run redamon.sh (STRIDE S13)}@postgres:5432/${POSTGRES_DB:-redamon}"
+      # HTTP traffic capture: body full-text search (Phase 3). Off by default —
+      # the GIN-over-bodies index is sizable vs the 1g Postgres cap (§6.3/§15.8).
+      # Applied idempotently by the entrypoint after `db push`; drops when off.
+      CAPTURE_PROXY_FTS: ${CAPTURE_PROXY_FTS:-false}
+      # HTTP traffic capture: the ingest worker's scoped DSN. Passed to the webapp
+      # ONLY so the entrypoint (scripts/apply-ingest-role.mjs) can provision the
+      # matching INSERT-only `traffic_ingest` Postgres role and keep its password in
+      # sync. Generated by redamon.sh; without the role the ingest can't write.
+      TRAFFIC_INGEST_DATABASE_URL: ${TRAFFIC_INGEST_DATABASE_URL:-}
       # Neo4j (server-side graph queries)
       NEO4J_URI: bolt://neo4j:7687
       NEO4J_USER: neo4j
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-changeme123}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?NEO4J_PASSWORD must be set - run redamon.sh (STRIDE S13)}
+      # Ceiling on a single Cypher query. The driver's connection timeouts only
+      # bound ACQUIRING a connection, so without this a whole-graph read on a very
+      # large project leaves the request pending forever and pins a pooled
+      # connection. Blank -> the code default (120s); no .env edit required.
+      NEO4J_QUERY_TIMEOUT_MS: ${NEO4J_QUERY_TIMEOUT_MS:-}
+      # Auth
+      AUTH_SECRET: ${AUTH_SECRET:-changeme}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-changeme}
+      SCANNER_API_KEY: ${SCANNER_API_KEY:-changeme}  # S3/E6 scoped scanner token
+      # S2/E2: flip the internal-key route allowlist from log-only to enforce.
+      # Default false = fail-open rollout (the shipped behavior); set true in
+      # .env once logs confirm only known routes use the key. Wired here so it is
+      # reachable via .env (webapp has no env_file).
+      INTERNAL_KEY_ALLOWLIST_ENFORCE: ${INTERNAL_KEY_ALLOWLIST_ENFORCE:-false}
+      # RBAC switches, read only by webapp/src/lib/authz/flags.ts. All default
+      # false (off); they are wired HERE because the webapp has NO env_file, so a
+      # value set only in .env would be silently inert.
+      REDAMON_SHARED_TOOLS_COMPAT: ${REDAMON_SHARED_TOOLS_COMPAT:-false}
+      RBAC_IDENTITY_ENABLED: ${RBAC_IDENTITY_ENABLED:-false}
+      RBAC_PERMISSIONS_ENABLED: ${RBAC_PERMISSIONS_ENABLED:-false}
+      RBAC_SHARING_ENABLED: ${RBAC_SHARING_ENABLED:-false}
+      RBAC_SHARING_WRITE_ENABLED: ${RBAC_SHARING_WRITE_ENABLED:-false}
+      RBAC_GOVERNANCE_ENABLED: ${RBAC_GOVERNANCE_ENABLED:-false}
+      # How long a webapp process trusts an account it read (role, status, session
+      # version) while RBAC_IDENTITY_ENABLED is on: a revoke made by another copy or
+      # a host command lands within it. Blank -> the code default (5000 ms).
+      RBAC_AUTHZ_CACHE_MS: ${RBAC_AUTHZ_CACHE_MS:-}
+      # Audit forwarding, read only by webapp/src/lib/auditForward.ts: "stdout"
+      # prints every audit row once as an "[audit-forward] {json}" line in this
+      # container's log, for shipping to an external store; "off" prints none.
+      # Independent of the RBAC switches.
+      AUDIT_FORWARD: ${AUDIT_FORWARD:-off}
+      # Scan Timeline (versioned recon graphs). All pass through EMPTY so unset
+      # keeps the safe code defaults in webapp/src/lib/scan*.ts. Wired here for the
+      # same reason as the knob above: the webapp has NO env_file, so a value set
+      # only in .env would be silently inert (see CHANGELOG 6.2.7 for the same
+      # class of bug on the orchestrator).
+      SCAN_SNAPSHOT_MAX_BYTES: ${SCAN_SNAPSHOT_MAX_BYTES:-}
+      SCAN_SNAPSHOT_MAX_CONCURRENCY: ${SCAN_SNAPSHOT_MAX_CONCURRENCY:-}
+      SCAN_VERSION_RETENTION_KEEP: ${SCAN_VERSION_RETENTION_KEEP:-}
+      SCAN_JOB_FAILED_RETENTION_DAYS: ${SCAN_JOB_FAILED_RETENTION_DAYS:-}
+      ACTIVATION_LOCK_TTL_MS: ${ACTIVATION_LOCK_TTL_MS:-}
+      SCAN_SCHEDULE_MIN_INTERVAL_MINUTES: ${SCAN_SCHEDULE_MIN_INTERVAL_MINUTES:-}
+      SCAN_SCHEDULE_ASSUMED_RUN_MINUTES: ${SCAN_SCHEDULE_ASSUMED_RUN_MINUTES:-}
+      # Inbound MCP server (/api/mcp-server): an external AI agent connecting IN
+      # and acting as one RedAmon user. DEFAULT ON, so Agent in the Loop and the
+      # MCP tools work out of the box; nothing answers until a person mints a
+      # token. redamon.sh writes it into .env (an update turns an old false on
+      # once). The single-host deploy keeps its own default OFF. redamon.sh refuses to enable it while INTERNAL_API_KEY is unset or
+      # `changeme`, because the agent's auth (and so the whole graph-isolation
+      # story) fails open in that state and its port is on 0.0.0.0 in this file.
+      # Every knob below passes through EMPTY so unset keeps the safe code
+      # default; they are wired HERE because the webapp has NO env_file.
+      MCP_SERVER_ENABLED: ${MCP_SERVER_ENABLED:-true}
+      MCP_TOKEN_RETENTION_DAYS: ${MCP_TOKEN_RETENTION_DAYS:-}
+      MCP_RATE_READ_PER_MIN: ${MCP_RATE_READ_PER_MIN:-}
+      MCP_RATE_QUERY_PER_MIN: ${MCP_RATE_QUERY_PER_MIN:-}
+      MCP_RATE_WRITE_PER_MIN: ${MCP_RATE_WRITE_PER_MIN:-}
+      MCP_RATE_MUTE_PER_MIN: ${MCP_RATE_MUTE_PER_MIN:-}
+      MCP_RATE_START_PER_WINDOW: ${MCP_RATE_START_PER_WINDOW:-}
+      MCP_RATE_START_WINDOW_MS: ${MCP_RATE_START_WINDOW_MS:-}
+      MCP_RATE_COMPARE_PER_WINDOW: ${MCP_RATE_COMPARE_PER_WINDOW:-}
+      MCP_RATE_COMPARE_WINDOW_MS: ${MCP_RATE_COMPARE_WINDOW_MS:-}
+      MCP_DISABLED_TOOLS: ${MCP_DISABLED_TOOLS:-}
+      MCP_LLM_DAILY_BUDGET: ${MCP_LLM_DAILY_BUDGET:-}
+      # Sandbox commands (kali_exec). DEFAULT ON, and still independent of
+      # MCP_SERVER_ENABLED: a token needs the kali:exec permission before any
+      # command runs. Set false to withdraw
+      # the sandbox from every token on this deployment.
+      MCP_KALI_EXEC_ENABLED: ${MCP_KALI_EXEC_ENABLED:-true}
+      MCP_RATE_EXEC_PER_MIN: ${MCP_RATE_EXEC_PER_MIN:-}
+      # Agent in the Loop (loop_* tools). ON by default, and inert unless
+      # MCP_SERVER_ENABLED is on too. Must match the agent's value.
+      AGENT_IN_THE_LOOP_ENABLED: ${AGENT_IN_THE_LOOP_ENABLED:-true}
+      MCP_RATE_LOOP_PER_MIN: ${MCP_RATE_LOOP_PER_MIN:-120}
+      # The deployment's own public origin, WITH the port when non-default.
+      # Empty locally: the route then falls back to deriving it from the request,
+      # which is correct when nothing sits in front of the app.
+      MCP_ALLOWED_ORIGIN: ${MCP_ALLOWED_ORIGIN:-}
+      # Plugin platform settings, listed here because the webapp has NO env_file. The
+      # volume and the network they refer to come from docker-compose.plugins.yml, which
+      # redamon.sh loads on every install, update and up. The two secrets are generated
+      # into .env by redamon.sh; empty, every plugin route fails closed.
+      PLUGINS_DIR: /data/plugins
+      PLUGIN_RUNNER_URL: http://plugin-gateway:7072
+      PLUGIN_RUNNER_KEY: ${PLUGIN_RUNNER_KEY:-}
+      PLUGIN_CALL_TOKEN_SECRET: ${PLUGIN_CALL_TOKEN_SECRET:-}
+      PLUGINS_CATALOG_URL: ${PLUGINS_CATALOG_URL:-https://raw.githubusercontent.com/samugit83/redamon-plugins/master/catalog.json}
+      PLUGINS_DOWNLOAD_HOSTS: ${PLUGINS_DOWNLOAD_HOSTS:-github.com,objects.githubusercontent.com,release-assets.githubusercontent.com,raw.githubusercontent.com}
+      PLUGINS_EXTRA_TRUSTED_KEYS: ${PLUGINS_EXTRA_TRUSTED_KEYS:-}
+      # The public origin the plugin routes' same-origin check accepts. Empty locally;
+      # behind the single-host nginx, deploy.sh seeds it (nginx drops the port from Host).
+      PLUGINS_ALLOWED_ORIGIN: ${PLUGINS_ALLOWED_ORIGIN:-}
+      PLUGIN_ACTION_MAX_TIMEOUT: ${PLUGIN_ACTION_MAX_TIMEOUT:-900}
+      PLUGIN_ARCHIVE_MAX_BYTES: ${PLUGIN_ARCHIVE_MAX_BYTES:-20971520}
+      PLUGIN_TRANSCRIPT_MAX_BYTES: ${PLUGIN_TRANSCRIPT_MAX_BYTES:-2097152}
+      PLUGIN_DATA_MAX_ROWS: ${PLUGIN_DATA_MAX_ROWS:-10000}
+      PLUGIN_DATA_MAX_BYTES: ${PLUGIN_DATA_MAX_BYTES:-52428800}
+      PLUGIN_DATA_MAX_VALUE_BYTES: ${PLUGIN_DATA_MAX_VALUE_BYTES:-1048576}
+      PLUGIN_DATA_MAX_ROWS_PER_OWNER: ${PLUGIN_DATA_MAX_ROWS_PER_OWNER:-2000}
+      PLUGIN_GATEWAY_CALLS_PER_TOKEN: ${PLUGIN_GATEWAY_CALLS_PER_TOKEN:-600}
+      PLUGIN_LLM_DAILY_CALL_CAP: ${PLUGIN_LLM_DAILY_CALL_CAP:-100}
+      PLUGIN_SKILL_TEXT_MAX_GROWTH: ${PLUGIN_SKILL_TEXT_MAX_GROWTH:-1.5}
+      # Global row cap for every RedZone analytics query (was a per-route LIMIT
+      # of 200/500/1000/2000). Passed through EMPTY so unset keeps the 200k code
+      # default in webapp/src/app/api/analytics/redzone/rowCap.ts. Lower it on a
+      # memory-tight host: the Neo4j driver buffers a whole result set before the
+      # route maps it, inside this service's 1g mem_limit. Wired here because the
+      # webapp has NO env_file, so a value set only in .env would be inert.
+      REDAMON_REDZONE_ROW_CAP: ${REDAMON_REDZONE_ROW_CAP:-}
+      # A1 (supply-chain incident match) on the TypeScript ingest path. Same
+      # env_file caveat as every knob above: the webapp has NO env_file.
+      SCA_INTEL_PATH: /sca-intel
+      SCA_INTEL_MATCH_ENABLED: ${SCA_INTEL_MATCH_ENABLED:-true}
+      CAPTURE_IOC_IGNORE_SUFFIXES: ${CAPTURE_IOC_IGNORE_SUFFIXES:-}
+      # Settings > API Keys "Check API usage": the webapp calls each provider's
+      # account/usage endpoint with the user's saved keys, on demand. Set false on
+      # an AIR-GAPPED host (no provider egress from the webapp); the last saved
+      # report stays readable. Same env_file caveat as every knob above.
+      API_USAGE_CHECK_ENABLED: ${API_USAGE_CHECK_ENABLED:-true}
+      # S11: login lockout / backoff thresholds. SAFE DEFAULTS so an unset value
+      # fails safe to a real limit, never to "no limit".
+      LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-5}
+      LOGIN_LOCKOUT_SECONDS: ${LOGIN_LOCKOUT_SECONDS:-900}
+      # R5: mark X-Forwarded-For trustworthy only behind a proxy (public posture
+      # with nginx). Default false = local posture treats the IP as best-effort.
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      # Signs short-lived agent-WebSocket tickets the agent verifies (STRIDE S6).
+      # Dedicated secret (NOT AUTH_SECRET) so agent-side exposure can't forge
+      # login cookies. Empty → no ticket minted, and the agent refuses the socket.
+      AGENT_WS_TICKET_SECRET: "${AGENT_WS_TICKET_SECRET:-}"
       # Backend services (server-side API routes → internal docker network)
       RECON_ORCHESTRATOR_URL: http://recon-orchestrator:8010
+      # Sent as X-Orchestrator-Key on every orchestrator call (server-side only).
+      ORCHESTRATOR_API_KEY: ${ORCHESTRATOR_API_KEY:-changeme}
       AGENT_API_URL: http://agent:8080
       AGENT_WS_URL: ws://agent:8080/ws/agent
+      # Browser -> agent WebSocket routing (issue #159). This default deploy has NO
+      # reverse proxy, so tell the UI to dial the agent's PUBLISHED port on whatever
+      # host the browser used -> LAN/remote access ("http://<host>:3000") connects the
+      # Terminal + AI Agent with no config. Read at request time by app/layout.tsx, so
+      # changing it is edit-.env + `docker compose up -d webapp` (no rebuild).
+      # Behind a reverse proxy instead, set AGENT_WS_PUBLIC_URL=wss://<host>/ws/agent
+      # (or unset AGENT_WS_MODE) to keep same-origin routing.
+      AGENT_WS_MODE: "${AGENT_WS_MODE:-agent-port}"
+      AGENT_WS_PORT: "${AGENT_PORT:-8090}"
+      AGENT_WS_PUBLIC_URL: "${AGENT_WS_PUBLIC_URL:-}"
       # Recon container connects via host network, needs host-accessible webapp URL
       WEBAPP_URL: http://localhost:${WEBAPP_PORT:-3000}
       # Output paths (must match volume mounts below)
       RECON_OUTPUT_PATH: /data/recon-output
       GVM_OUTPUT_PATH: /data/gvm-output
       GITHUB_HUNT_OUTPUT_PATH: /data/github-hunt-output
+      TRUFFLEHOG_OUTPUT_PATH: /data/trufflehog-output
+      SUPPLY_CHAIN_OUTPUT_PATH: /data/supply-chain-output
+      REPORT_OUTPUT_PATH: /data/reports
+      WORDLIST_UPLOAD_PATH: /data/recon-wordlists
+      NUCLEI_TEMPLATES_PATH: /data/nuclei-templates
     volumes:
       - ./recon/output:/data/recon-output:ro
-      - ./gvm_scan/output:/data/gvm-output:ro
-      - ./github_secret_hunt/output:/data/github-hunt-output:ro
+      - ./recon/wordlists:/data/recon-wordlists:rw
+      - ./mcp/nuclei-templates:/data/nuclei-templates:rw
+      - ./scanners/gvm_scan/output:/data/gvm-output:ro
+      - ./scanners/github_secret_hunt/output:/data/github-hunt-output:ro
+      - ./scanners/trufflehog_scan/output:/data/trufflehog-output:ro
+      # L1 Supply-Chain scan result JSON (supply_chain_<projectId>.json), served
+      # read-only by /api/supply-chain/[projectId]/download.
+      - ./scanners/supply_chain_scan/output:/data/supply-chain-output:ro
+      # AI Attack Surface native reports (garak/pyrit/giskard/promptfoo) for the
+      # transcript drill-down (§9c). Read-only; served via a path-validated route.
+      - ./scanners/ai_attack_surface_scan/output:/data/ai-attack-output:ro
+      # A1: the webapp is the SECOND writer of captured_http_transactions (the
+      # direct recon/agent ingest route), so it needs the same incident catalog
+      # the Python spool worker reads, or only half the captured traffic would
+      # ever be flagged. Read-only.
+      - sca_intel:/sca-intel:ro
+      - report_data:/data/reports
+      - js_recon_uploads:/data/js-recon-uploads
+      # Supply-chain SBOM/lockfile uploads: webapp writes, the scan reads (ro).
+      - supply_chain_uploads:/data/supply-chain-uploads
+      - js_recon_custom:/data/js-recon-custom
+      - ./VERSION:/app/VERSION:ro
+      # HTTP traffic capture (Phase 1): read offloaded bodies for the /traffic
+      # detail view + ref-counted body GC on delete/retention. rw for the GC.
+      - capture_bodies:/capture-bodies
     depends_on:
       postgres:
         condition: service_healthy
@@ -413,8 +1282,228 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
+    # Multi-homed: `redamon` for the worker/agent/db, `orchestrator-net` so the
+    # webapp (the only legitimate caller) can still reach the isolated orchestrator.
     networks:
       - redamon
+      - orchestrator-net
+
+  # ===========================================================================
+  # HTTP Traffic Capture (mitmproxy) — Phase 1. Both services build from
+  # capture_proxy/Dockerfile. Gated behind the `capture` profile so a plain
+  # `docker compose up` does NOT start them; the recon orchestrator manages the
+  # proxy lifecycle from the per-project toggle (§8.4). Build with:
+  #   docker compose --profile capture build capture-proxy
+  # Apply the scoped role once (scanners/capture_proxy/sql/001_traffic_ingest_role.sql).
+  # ===========================================================================
+  capture-proxy:
+    profiles: ["capture"]
+    build:
+      context: .
+      dockerfile: scanners/capture_proxy/Dockerfile
+    image: redamon-capture-proxy:latest
+    container_name: redamon-capture-proxy
+    logging: *default-logging
+    # confdir=/ca keeps the mitmproxy CA (a forge-anything key, §15.9) on a
+    # restricted volume readable only by this container; the private key never
+    # leaves it. stream_large_bodies bounds memory on huge responses. rawtcp=false:
+    # the egress guard runs on HTTP requests only, so a non-HTTP stream after a
+    # CONNECT would be relayed raw to any address, a Kali sandbox's included.
+    command: ["mitmdump","--quiet","--set","confdir=/ca","--set","connection_strategy=lazy","--set","stream_large_bodies=5m","--set","rawtcp=false","--listen-port","8888","-s","/app/capture_addon.py"]
+    # The proxy joins every per-user Kali sandbox network: no forwarding between them.
+    sysctls:
+      net.ipv4.ip_forward: "0"
+    environment:
+      CAPTURE_SPOOL_DIR: /spool
+      CAPTURE_BODIES_DIR: /bodies
+      # The egress-guard + body-storage policy are NO LONGER env-configured here.
+      # They are the single source of truth in the DB (Global Settings > TrafficMind),
+      # materialised to /spool/.capture-config.json by the orchestrator's reconciler
+      # and HOT-RELOADED by the proxy. Until that file first appears, the proxy fails
+      # CLOSED (every egress class blocked) — a stale/compose env can no longer drift
+      # the running policy.
+      #
+      # Extra RedAmon service IPs the proxy must never reach: a SECURITY invariant,
+      # NOT a DB-tunable knob (never gated by the egress toggles), so it stays on the
+      # env and is always enforced.
+      # The per-user sandbox pool is always refused (TD-24), so the proxy never
+      # carries one sandbox's request to another; operator entries follow.
+      CAPTURE_BLOCKED_IPS: "10.214.0.0/16,${CAPTURE_BLOCKED_IPS:-}"
+    # Target-facing plane ONLY. No redamon-network -> structurally cannot reach
+    # Postgres/Neo4j/agent/webapp/orchestrator. Holds NO DB creds, NO signing key.
+    networks:
+      - pentest-net
+    ports:
+      # Loopback publish so host-net recon containers reach it at 127.0.0.1:<port>.
+      - "127.0.0.1:${CAPTURE_PROXY_PORT:-8888}:8888"
+    volumes:
+      - capture_spool:/spool
+      - capture_bodies:/bodies
+      - capture_ca:/ca
+    # §15.10: non-root image user, no caps, no privesc, read-only root fs.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    # NOTE: no `no-new-privileges` here — it breaks execve on this project's
+    # Docker/AppArmor hosts (see container_manager.py). setuid/setgid bits are
+    # stripped in the image instead (capture_proxy/Dockerfile).
+    mem_limit: ${CAPTURE_PROXY_MEM:-384m}   # sized from host RAM by redamon.sh
+    pids_limit: 256
+    restart: "no"
+
+  traffic-ingest:
+    profiles: ["capture"]
+    build:
+      context: .
+      dockerfile: scanners/capture_proxy/Dockerfile
+    image: redamon-capture-proxy:latest
+    container_name: redamon-traffic-ingest
+    logging: *default-logging
+    command: ["python","/app/ingest_worker.py"]
+    environment:
+      CAPTURE_SPOOL_DIR: /spool
+      CAPTURE_BODIES_DIR: /bodies
+      CAPTURE_PROXY_REDACT_SECRETS: "${CAPTURE_PROXY_REDACT_SECRETS:-true}"
+      CAPTURE_REDACT_SALT: "${CAPTURE_REDACT_SALT:-redamon-capture}"
+      # Scoped INSERT-only role (scanners/capture_proxy/sql/001_traffic_ingest_role.sql).
+      TRAFFIC_INGEST_DATABASE_URL: "${TRAFFIC_INGEST_DATABASE_URL:-postgresql://traffic_ingest:changeme@postgres:5432/${POSTGRES_DB:-redamon}}"
+      # Tag-verification keys: source=recon -> SCANNER_API_KEY,
+      # source=agent|operator -> INTERNAL_API_KEY.
+      SCANNER_API_KEY: "${SCANNER_API_KEY:-}"
+      INTERNAL_API_KEY: "${INTERNAL_API_KEY:-}"
+      # Operator-recording session extraction POSTs to the webapp observe endpoint
+      # (INTERNAL key). Trusted plane already reaches the webapp on the redamon net.
+      WEBAPP_API_URL: "${WEBAPP_API_URL:-http://webapp:3000}"
+      # A1 (supply-chain incident match). PYTHONPATH so the bind-mounted
+      # supply_chain_common is importable; the ignore list suppresses the
+      # operator's own OAST callbacks; the kill switch is deliberately not in
+      # the UI.
+      PYTHONPATH: "/app"
+      SCA_INTEL_PATH: /sca-intel
+      SCA_INTEL_MATCH_ENABLED: "${SCA_INTEL_MATCH_ENABLED:-true}"
+      CAPTURE_IOC_IGNORE_SUFFIXES: "${CAPTURE_IOC_IGNORE_SUFFIXES:-}"
+    # Trusted plane: needs Postgres. NO pentest-net -> no target egress at all.
+    networks:
+      - redamon
+    volumes:
+      - capture_spool:/spool
+      - capture_bodies:/bodies
+      # A1: incident catalog, READ-ONLY. This worker is the one that flags a
+      # captured request to a known-bad host. It is a set lookup: no network, no
+      # extra credential, and the INSERT-only Postgres role is unchanged.
+      - sca_intel:/sca-intel:ro
+      # supply_chain_common is NOT baked into this image (only the capture files
+      # are COPYed), and the matcher lives there. Without this mount the lookup
+      # degrades to "no match" on every request, which is indistinguishable from
+      # a clean run.
+      - ./scanners/supply_chain_common:/app/supply_chain_common:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    # NOTE: no `no-new-privileges` here — it breaks execve on this project's
+    # Docker/AppArmor hosts (see container_manager.py). setuid/setgid bits are
+    # stripped in the image instead (capture_proxy/Dockerfile).
+    mem_limit: ${TRAFFIC_INGEST_MEM:-256m}  # sized from host RAM by redamon.sh
+    pids_limit: 256
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # ===========================================================================
+  # Plugin platform (README.PLUGINS.md §5). Both services are in the `plugins`
+  # profile and are started only by redamon.sh's plugins_converge, on every
+  # install, update and up; a plain `docker compose up` never starts them.
+  # plugin-runner runs third-party plugin code, one worker process per plugin
+  # version under its own UID. plugin-gateway is the only door between the
+  # plugins network and the rest of the stack: workers reach the webapp's
+  # /api/plugin-gateway|runner/v1/* through it, the webapp reaches the runner.
+  # ===========================================================================
+  plugin-runner:
+    build: ./services/plugin_runner
+    image: redamon-plugin-runner:latest
+    container_name: redamon-plugin-runner
+    profiles: ["plugins"]
+    environment:
+      PLUGIN_RUNNER_KEY: ${PLUGIN_RUNNER_KEY:-}
+      PLUGIN_GATEWAY_URL: http://plugin-gateway:7071
+      PLUGIN_ACTION_MAX_TIMEOUT: ${PLUGIN_ACTION_MAX_TIMEOUT:-900}
+      PLUGIN_MAX_CONCURRENT_ACTIONS: ${PLUGIN_MAX_CONCURRENT_ACTIONS:-4}
+      PLUGIN_WORKER_MEM_MB: ${PLUGIN_WORKER_MEM_MB:-512}
+      PLUGIN_WORKER_NPROC: ${PLUGIN_WORKER_NPROC:-64}
+    # Read-only: only the webapp's plugin manager writes plugin files.
+    volumes:
+      - plugins:/plugins:ro
+    # No internet, no redamon network: the proxy is the only way out.
+    networks:
+      - plugins-net
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    cap_drop: [ALL]
+    # SETUID/SETGID to start each worker under its own UID, KILL to stop them.
+    cap_add: [SETUID, SETGID, KILL]
+    # An init as PID 1 reaps what a plugin left behind once it is killed: as zombies they
+    # would keep counting against the next worker's process limit under the same UID.
+    init: true
+    # NOTE: no `no-new-privileges` here: on the reference host (experiment E2) it stops
+    # every container from exec'ing its first process. The image strips every
+    # setuid/setgid bit instead (services/plugin_runner/Dockerfile).
+    mem_limit: ${PLUGIN_RUNNER_MEM:-1g}     # sized from host RAM by redamon.sh
+    pids_limit: ${PLUGIN_RUNNER_PIDS:-256}
+    # Third-party plugin code runs here, so unlike the core services it keeps a
+    # CPU limit by default; redamon.sh lowers it to the host's cores when smaller.
+    cpus: ${PLUGIN_RUNNER_CPUS:-2}
+    healthcheck:
+      test: ["CMD", "python", "-m", "supervisor.healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    # Worker output can carry target text a plugin printed; keep it bounded.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+  plugin-gateway:
+    # Same build as plugin-runner (the capture-proxy/traffic-ingest precedent): without
+    # it a missing image makes compose try Docker Hub and fail with `pull access denied`.
+    build: ./services/plugin_runner
+    image: redamon-plugin-runner:latest
+    container_name: redamon-plugin-gateway
+    profiles: ["plugins"]
+    command: ["python", "-m", "gateway_proxy.proxy"]
+    environment:
+      PLUGIN_GATEWAY_UPSTREAM: http://webapp:3000
+      PLUGIN_RUNNER_UPSTREAM: http://plugin-runner:7080
+      # The proxy waits on the runner a minute longer than the longest action it allows.
+      PLUGIN_ACTION_MAX_TIMEOUT: ${PLUGIN_ACTION_MAX_TIMEOUT:-900}
+    # Never `redamon`: there a compromised proxy would reach Postgres, Neo4j and the
+    # agent's unauthenticated routes. On plugins-edge it reaches only the webapp.
+    networks:
+      - plugins-edge
+      - plugins-net
+    read_only: true
+    cap_drop: [ALL]
+    # NOTE: no `no-new-privileges` here, for the same reason as plugin-runner.
+    mem_limit: 128m
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "python", "-m", "gateway_proxy.healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
 
 # =============================================================================
 # Networks
@@ -424,11 +1513,60 @@ networks:
   redamon:
     name: redamon-network
     driver: bridge
+  # V1 isolation: dedicated network for the privileged orchestrator. Explicit
+  # name so LOCAL_LLM_NETWORK (orchestrator env) matches the spawned Ollama's net.
+  # No Kali sandbox is on this network, so none can reach :8010.
+  orchestrator-net:
+    name: redamon-orchestrator-net
+    driver: bridge
+    # Explicit subnet so Docker never auto-assigns this net the same /16 that
+    # pentest-net reserves below. Without it, orchestrator-net (created first)
+    # grabs the next free /16 — which can land on 172.28 and collide.
+    ipam:
+      config:
+        - subnet: 172.29.0.0/16
   pentest-net:
     driver: bridge
     ipam:
       config:
         - subnet: 172.28.0.0/16
+  # CodeFix build sandboxes attach here at spawn. Deliberately a plain bridge with
+  # NAT egress (builds fetch npm/pip deps) but NO RedAmon service joins it, so a
+  # malicious build has internet but cannot reach webapp/neo4j/postgres/agent.
+  # Because no service is attached, Compose never creates it — the recon
+  # orchestrator creates it on demand (`_ensure_codefix_network`) with an
+  # auto-assigned subnet. This declaration documents intent and keeps
+  # `docker compose config` aware of it.
+  codefix-net:
+    name: redamon-codefix-net
+    driver: bridge
+  # Plugin platform. Used only by the `plugins` profile and the overlay
+  # docker-compose.plugins.yml, so a plain `docker compose up` creates neither.
+  # `internal`: no route out. `gateway_mode_ipv4: isolated` (Docker Engine >= 28.0.0)
+  # removes the bridge's own address on the host, without which a worker reaches every
+  # host service listening on all interfaces (experiment E1).
+  # Fixed subnets outside Docker's default pools (172.17-31, 192.168): redamon.sh creates
+  # these two before the core `up`, and left to Docker they took the first free /16s
+  # (172.27, 172.28), so the core networks pinned to 172.28/172.29 failed with "Pool
+  # overlaps". Internal-only, so a host route to the same range changes nothing.
+  plugins-net:
+    name: redamon-plugins-net
+    driver: bridge
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+    ipam:
+      config:
+        - subnet: 10.213.80.0/24
+  plugins-edge:
+    name: redamon-plugins-edge
+    driver: bridge
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+    ipam:
+      config:
+        - subnet: 10.213.81.0/24
 
 # =============================================================================
 # Volumes
@@ -437,9 +1575,20 @@ networks:
 volumes:
   postgres_data:
   neo4j_data:
+  report_data:
+  js_recon_uploads:
+  js_recon_custom:
   neo4j_logs:
   neo4j_import:
   neo4j_plugins:
+  kb_data:
+    name: redamon_kb_data
+  # On-demand local LLM (Ollama) model weights for the AI Attack Surface layer.
+  # The container is spawned/torn down per scan; this volume persists the pulled
+  # judge/attacker models so restarts reload from RAM, not a re-download.
+  # Name must match LLM_MODELS_VOLUME in recon_orchestrator/local_llm_manager.py.
+  llm_models:
+    name: redamon_llm_models
   # GVM volumes (names must match container_manager.py references)
   vt_data:
     name: redamon_vt_data
@@ -465,3 +1614,43 @@ volumes:
     name: redamon_gvmd_socket
   ospd_socket:
     name: redamon_ospd_socket
+  cypherfix-repos:  # Temp storage for cloned GitHub repos (CodeFix agent)
+  # Shared between the agent (clones here) and the orchestrator (bind-mounts the
+  # per-job worktree into the build sandbox). NOT shared with scanners (unlike
+  # /tmp/redamon), so a low-trust scanner cannot tamper with a repo before its PR.
+  cypherfix-work:
+    name: redamon_cypherfix_work
+  redamon_broker_socket:  # Holds the docker-broker filtered socket; in-VM so it is shareable on macOS + Linux
+    name: redamon_broker_socket
+  # HTTP traffic capture (Phase 1): the append-only spool (proxy writes, ingest
+  # drains), the content-addressed body store (deduped blobs), and the proxy's
+  # restricted mitmproxy CA dir (private key never leaves the proxy, §15.9).
+  capture_spool:
+    name: redamon_capture_spool
+  capture_bodies:
+    name: redamon_capture_bodies
+  capture_ca:
+    name: redamon_capture_ca
+  # Offline OSV vulnerability + malicious-package database (supply-chain feature).
+  # Populated lazily per-ecosystem by `redamon.sh supply-chain-sync` (osv-scanner
+  # --download-offline-databases from the official GCS bucket); NOT downloaded at
+  # install time. Mounted read-only into every supply-chain scan container and
+  # into the dirty analyzer; the sync step is the only writer. The name is
+  # referenced by the docker-broker volume allowlist and container_manager.py.
+  osv_db:
+    name: redamon-osv-db
+  # Supply-chain incident intel derived from the supplychainattack.org catalog
+  # (attacker domains, bad package names, typosquat pairs + a manifest recording
+  # the feed revision). Populated by `redamon.sh sca-intel-sync` and refreshed
+  # TTL-guarded on the scan-spawn path by the orchestrator. Mounted READ-ONLY
+  # everywhere; the sync sidecar is the only writer, and it is deliberately NOT
+  # on the broker's ALLOWED_RW_VOLUMES so a spawned scanner cannot poison it.
+  sca_intel:
+    name: redamon-sca-intel
+  # Operator-uploaded SBOMs/lockfiles for L1 supply-chain scans. Shared between
+  # the webapp (writes) and the spawned scan container (reads, read-only).
+  supply_chain_uploads:
+    name: redamon_supply_chain_uploads
+  # Installed plugin versions: the webapp writes (through the overlay), the runner reads.
+  # Removed only by `./redamon.sh purge`.
+  plugins:

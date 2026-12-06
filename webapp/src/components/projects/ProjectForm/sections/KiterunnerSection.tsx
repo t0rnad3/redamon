@@ -1,33 +1,58 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, Zap } from 'lucide-react'
-import { Toggle } from '@/components/ui'
+import { ChevronDown, Play, Zap } from 'lucide-react'
+import { Toggle, WikiInfoButton } from '@/components/ui'
 import type { Project } from '@prisma/client'
 import styles from '../ProjectForm.module.css'
+import { NodeInfoTooltip } from '../NodeInfoTooltip'
 import { TimeEstimate } from '../TimeEstimate'
+import { FileImportButton } from '../FileImportButton'
+import { numericDefault } from '../formDefaults'
 
 type FormData = Omit<Project, 'id' | 'userId' | 'createdAt' | 'updatedAt' | 'user'>
 
 interface KiterunnerSectionProps {
   data: FormData
   updateField: <K extends keyof FormData>(field: K, value: FormData[K]) => void
+  onRun?: () => void
 }
 
-export function KiterunnerSection({ data, updateField }: KiterunnerSectionProps) {
+export function KiterunnerSection({ data, updateField, onRun }: KiterunnerSectionProps) {
   const [isOpen, setIsOpen] = useState(true)
 
   return (
-    <div className={styles.section}>
+    <div className={`${styles.section} ${styles.formSkin}`}>
       <div className={styles.sectionHeader} onClick={() => setIsOpen(!isOpen)}>
         <h2 className={styles.sectionTitle}>
           <Zap size={16} />
           Kiterunner API Discovery
+          <NodeInfoTooltip section="Kiterunner" />
+          <WikiInfoButton target="Kiterunner" />
+          <span className={styles.badgeActive}>Active</span>
         </h2>
-        <ChevronDown
-          size={16}
-          className={`${styles.sectionIcon} ${isOpen ? styles.sectionIconOpen : ''}`}
-        />
+        <div className={styles.sectionHeaderRight}>
+          {onRun && data.kiterunnerEnabled && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onRun() }}
+              className={styles.runPartialButton}
+              title="Run Kiterunner"
+            >
+              <Play size={10} /> Run partial recon
+            </button>
+          )}
+          <div onClick={(e) => e.stopPropagation()}>
+            <Toggle
+              checked={data.kiterunnerEnabled}
+              onChange={(checked) => updateField('kiterunnerEnabled', checked)}
+            />
+          </div>
+          <ChevronDown
+            size={16}
+            className={`${styles.sectionIcon} ${isOpen ? styles.sectionIconOpen : ''}`}
+          />
+        </div>
       </div>
 
       {isOpen && (
@@ -35,17 +60,6 @@ export function KiterunnerSection({ data, updateField }: KiterunnerSectionProps)
           <p className={styles.sectionDescription}>
             API endpoint bruteforcing using Kiterunner from Assetnote. Discovers hidden REST API routes by testing against comprehensive wordlists derived from real-world Swagger/OpenAPI specifications.
           </p>
-          <div className={styles.toggleRow}>
-            <div>
-              <span className={styles.toggleLabel}>Enable Kiterunner</span>
-              <p className={styles.toggleDescription}>Bruteforce API routes using Swagger/OpenAPI specifications to find hidden endpoints</p>
-              <TimeEstimate estimate="5-30 min per endpoint" />
-            </div>
-            <Toggle
-              checked={data.kiterunnerEnabled}
-              onChange={(checked) => updateField('kiterunnerEnabled', checked)}
-            />
-          </div>
 
           {data.kiterunnerEnabled && (
             <>
@@ -73,7 +87,7 @@ export function KiterunnerSection({ data, updateField }: KiterunnerSectionProps)
                     onChange={(e) => updateField('kiterunnerRateLimit', parseInt(e.target.value) || 100)}
                     min={1}
                   />
-                  <span className={styles.fieldHint}>Requests/sec. Lower is stealthier</span>
+                  <span className={styles.fieldHint}>Not applied: kr v1.0.2 ignores its delay flag. Under an RoE rate ceiling Kiterunner does not run</span>
                 </div>
                 <div className={styles.fieldGroup}>
                   <label className={styles.fieldLabel}>Connections</label>
@@ -126,6 +140,21 @@ export function KiterunnerSection({ data, updateField }: KiterunnerSectionProps)
                   <span className={styles.fieldHint}>Parallel scanning threads</span>
                 </div>
                 <div className={styles.fieldGroup}>
+                  <label className={styles.fieldLabel}>Parallelism</label>
+                  <input
+                    type="number"
+                    className="textInput"
+                    value={data.kiterunnerParallelism ?? numericDefault('kiterunnerParallelism')}
+                    onChange={(e) => updateField('kiterunnerParallelism', parseInt(e.target.value) || numericDefault('kiterunnerParallelism'))}
+                    min={1}
+                    max={5}
+                  />
+                  <span className={styles.fieldHint}>Number of wordlists to process in parallel</span>
+                </div>
+              </div>
+
+              <div className={styles.fieldRow}>
+                <div className={styles.fieldGroup}>
                   <label className={styles.fieldLabel}>Min Content Length</label>
                   <input
                     type="number"
@@ -142,24 +171,38 @@ export function KiterunnerSection({ data, updateField }: KiterunnerSectionProps)
                 <h3 className={styles.subSectionTitle}>Status Code Filters</h3>
                 <div className={styles.fieldGroup}>
                   <label className={styles.fieldLabel}>Ignore Status Codes</label>
-                  <input
-                    type="text"
-                    className="textInput"
-                    value={data.kiterunnerIgnoreStatus.join(', ')}
-                    onChange={(e) => updateField('kiterunnerIgnoreStatus', e.target.value.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n)))}
-                    placeholder="(empty = use whitelist only)"
-                  />
+                  <div className={styles.fileImportWrap}>
+                    <input
+                      type="text"
+                      className="textInput"
+                      value={(data.kiterunnerIgnoreStatus ?? []).join(', ')}
+                      onChange={(e) => updateField('kiterunnerIgnoreStatus', e.target.value.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n)))}
+                      placeholder="(empty = use whitelist only)"
+                    />
+                    <FileImportButton
+                      fieldName="status codes"
+                      validator={(t) => /^\d+$/.test(t)}
+                      onImport={(values) => updateField('kiterunnerIgnoreStatus', values.map(v => parseInt(v)).filter(n => !isNaN(n)))}
+                    />
+                  </div>
                   <span className={styles.fieldHint}>Blacklist: filter out noise from common errors</span>
                 </div>
                 <div className={styles.fieldGroup} style={{ marginTop: '1rem' }}>
                   <label className={styles.fieldLabel}>Match Status Codes</label>
-                  <input
-                    type="text"
-                    className="textInput"
-                    value={data.kiterunnerMatchStatus.join(', ')}
-                    onChange={(e) => updateField('kiterunnerMatchStatus', e.target.value.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n)))}
-                    placeholder="200, 201, 204, 301, 302, 401, 403, 405"
-                  />
+                  <div className={styles.fileImportWrap}>
+                    <input
+                      type="text"
+                      className="textInput"
+                      value={(data.kiterunnerMatchStatus ?? []).join(', ')}
+                      onChange={(e) => updateField('kiterunnerMatchStatus', e.target.value.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n)))}
+                      placeholder="200, 201, 204, 301, 302, 401, 403, 405"
+                    />
+                    <FileImportButton
+                      fieldName="status codes"
+                      validator={(t) => /^\d+$/.test(t)}
+                      onImport={(values) => updateField('kiterunnerMatchStatus', values.map(v => parseInt(v)).filter(n => !isNaN(n)))}
+                    />
+                  </div>
                   <span className={styles.fieldHint}>Whitelist: only show endpoints with these status codes (includes auth-protected)</span>
                 </div>
               </div>
@@ -168,20 +211,27 @@ export function KiterunnerSection({ data, updateField }: KiterunnerSectionProps)
                 <h3 className={styles.subSectionTitle}>Custom Headers</h3>
                 <div className={styles.fieldGroup}>
                   <label className={styles.fieldLabel}>Request Headers</label>
-                  <textarea
-                    className="textarea"
-                    value={data.kiterunnerHeaders.join('\n')}
-                    onChange={(e) => updateField('kiterunnerHeaders', e.target.value.split('\n').filter(Boolean))}
-                    placeholder="Authorization: Bearer token123&#10;X-API-Key: key123"
-                    rows={3}
-                  />
+                  <div className={styles.fileImportWrap}>
+                    <textarea
+                      className="textarea"
+                      value={(data.kiterunnerHeaders ?? []).join('\n')}
+                      onChange={(e) => updateField('kiterunnerHeaders', e.target.value.split('\n').filter(Boolean))}
+                      placeholder="Authorization: Bearer token123&#10;X-API-Key: key123"
+                      rows={3}
+                    />
+                    <FileImportButton
+                      variant="textarea"
+                      fieldName="headers"
+                      onImport={(values) => updateField('kiterunnerHeaders', values)}
+                    />
+                  </div>
                   <span className={styles.fieldHint}>Add auth tokens for authenticated API scanning</span>
                 </div>
               </div>
 
               <div className={styles.subSection}>
                 <h3 className={styles.subSectionTitle}>Method Detection</h3>
-                <p className={styles.fieldHint} style={{ marginBottom: '0.5rem' }}>Kiterunner wordlists only contain GET routes. Detect POST/PUT/DELETE methods on found endpoints</p>
+                <p className={styles.fieldHint}>Kiterunner wordlists only contain GET routes. Detect POST/PUT/DELETE methods on found endpoints</p>
                 <div className={styles.toggleRow}>
                   <div>
                     <span className={styles.toggleLabel}>Detect Methods</span>
@@ -196,7 +246,7 @@ export function KiterunnerSection({ data, updateField }: KiterunnerSectionProps)
 
                 {data.kiterunnerDetectMethods && (
                   <>
-                    <div className={styles.fieldGroup} style={{ marginTop: '0.75rem' }}>
+                    <div className={styles.fieldGroup}>
                       <label className={styles.fieldLabel}>Detection Mode</label>
                       <select
                         className="select"
@@ -208,12 +258,12 @@ export function KiterunnerSection({ data, updateField }: KiterunnerSectionProps)
                       </select>
                       <span className={styles.fieldHint}>How to discover allowed HTTP methods</span>
                     </div>
-                    <div className={styles.fieldGroup} style={{ marginTop: '0.75rem' }}>
+                    <div className={styles.fieldGroup}>
                       <label className={styles.fieldLabel}>Bruteforce Methods</label>
                       <input
                         type="text"
                         className="textInput"
-                        value={data.kiterunnerBruteforceMethods.join(', ')}
+                        value={(data.kiterunnerBruteforceMethods ?? []).join(', ')}
                         onChange={(e) =>
                           updateField(
                             'kiterunnerBruteforceMethods',

@@ -1,16 +1,11 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
-import type { GvmState, GvmStatus } from '@/lib/recon-types'
+import { useMemo } from 'react'
+import type { GvmState } from '@/lib/recon-types'
+import type { ScanStartError } from '@/lib/scanStartError'
+import { useSingleScan, type SingleScanOptions, type SingleScanSpec } from './useScanActions'
 
-interface UseGvmStatusOptions {
-  projectId: string | null
-  enabled?: boolean
-  pollingInterval?: number
-  onStatusChange?: (status: GvmStatus) => void
-  onComplete?: () => void
-  onError?: (error: string) => void
-}
+type UseGvmStatusOptions = SingleScanOptions
 
 interface UseGvmStatusReturn {
   state: GvmState | null
@@ -19,169 +14,48 @@ interface UseGvmStatusReturn {
   refetch: () => Promise<void>
   startGvm: () => Promise<GvmState | null>
   stopGvm: () => Promise<GvmState | null>
+  pauseGvm: () => Promise<GvmState | null>
+  resumeGvm: () => Promise<GvmState | null>
+  getLastStartError: () => ScanStartError | null
+  /** Why the last status poll failed ("<scan> status unavailable (code · HTTP n)"); null once one succeeds. */
+  statusError: string | null
+  /** Why the last start failed, with its code and status; null once a start begins. */
+  startError: string | null
+  /**
+   * Why the most recent stop/pause/resume failed ("reason (code · HTTP n)"), readable
+   * right after the call resolves to null; the `error` state only lands on the next render.
+   */
+  getLastActionError: () => string | null
 }
 
-const DEFAULT_POLLING_INTERVAL = 5000
-const IDLE_POLLING_INTERVAL = 30000
+// GVM keeps the return-null contract on a failed start; handleConfirmGvm reads the error branch.
+const GVM: SingleScanSpec<'gvm'> = {
+  kind: 'gvm',
+  segment: 'gvm',
+  startFailed: 'Failed to start GVM scan',
+  stopFailed: 'Failed to stop GVM scan',
+  pauseFailed: 'Failed to pause GVM scan',
+  resumeFailed: 'Failed to resume GVM scan',
+  startThrows: false,
+}
 
-export function useGvmStatus({
-  projectId,
-  enabled = true,
-  pollingInterval = DEFAULT_POLLING_INTERVAL,
-  onStatusChange,
-  onComplete,
-  onError,
-}: UseGvmStatusOptions): UseGvmStatusReturn {
-  const [state, setState] = useState<GvmState | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const previousStatusRef = useRef<GvmStatus | null>(null)
-  const pollingRef = useRef<NodeJS.Timeout | null>(null)
-
-  const onStatusChangeRef = useRef(onStatusChange)
-  const onCompleteRef = useRef(onComplete)
-  const onErrorRef = useRef(onError)
-
-  useEffect(() => {
-    onStatusChangeRef.current = onStatusChange
-    onCompleteRef.current = onComplete
-    onErrorRef.current = onError
-  }, [onStatusChange, onComplete, onError])
-
-  const fetchStatus = useCallback(async () => {
-    if (!projectId) return
-
-    try {
-      const response = await fetch(`/api/gvm/${projectId}/status`)
-      if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.error || 'Failed to fetch GVM status')
-      }
-
-      const data: GvmState = await response.json()
-      setState(data)
-      setError(null)
-
-      if (previousStatusRef.current !== data.status) {
-        onStatusChangeRef.current?.(data.status)
-
-        if (data.status === 'completed') {
-          onCompleteRef.current?.()
-        } else if (data.status === 'error' && data.error) {
-          onErrorRef.current?.(data.error)
-        }
-
-        previousStatusRef.current = data.status
-      }
-
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error'
-      setError(errorMessage)
-    }
-  }, [projectId])
-
-  const startGvm = useCallback(async (): Promise<GvmState | null> => {
-    if (!projectId) return null
-
-    setIsLoading(true)
-    setError(null)
-
-    try {
-      const response = await fetch(`/api/gvm/${projectId}/start`, {
-        method: 'POST',
-      })
-
-      if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.error || 'Failed to start GVM scan')
-      }
-
-      const data: GvmState = await response.json()
-      setState(data)
-      previousStatusRef.current = data.status
-      return data
-
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error'
-      setError(errorMessage)
-      onErrorRef.current?.(errorMessage)
-      return null
-
-    } finally {
-      setIsLoading(false)
-    }
-  }, [projectId])
-
-  const stopGvm = useCallback(async (): Promise<GvmState | null> => {
-    if (!projectId) return null
-
-    setIsLoading(true)
-
-    try {
-      const response = await fetch(`/api/gvm/${projectId}/stop`, {
-        method: 'POST',
-      })
-
-      if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.error || 'Failed to stop GVM scan')
-      }
-
-      const data: GvmState = await response.json()
-      setState(data)
-      return data
-
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error'
-      setError(errorMessage)
-      return null
-
-    } finally {
-      setIsLoading(false)
-    }
-  }, [projectId])
-
-  // Initial fetch on mount
-  useEffect(() => {
-    if (!projectId || !enabled) {
-      setState(null)
-      return
-    }
-
-    fetchStatus()
-  }, [projectId, enabled, fetchStatus])
-
-  // Smart polling
-  useEffect(() => {
-    if (!projectId || !enabled) return
-
-    if (pollingRef.current) {
-      clearInterval(pollingRef.current)
-      pollingRef.current = null
-    }
-
-    const isRunning = state?.status === 'running' || state?.status === 'starting'
-    const interval = isRunning ? pollingInterval : IDLE_POLLING_INTERVAL
-
-    pollingRef.current = setInterval(fetchStatus, interval)
-
-    return () => {
-      if (pollingRef.current) {
-        clearInterval(pollingRef.current)
-        pollingRef.current = null
-      }
-    }
-  }, [projectId, enabled, pollingInterval, fetchStatus, state?.status])
-
-  return {
-    state,
-    isLoading,
-    error,
-    refetch: fetchStatus,
-    startGvm,
-    stopGvm,
-  }
+/** GVM's part of the project's shared scan status (useScanStatus), and its actions. */
+export function useGvmStatus(options: UseGvmStatusOptions): UseGvmStatusReturn {
+  const scan = useSingleScan(GVM, options)
+  return useMemo(() => ({
+    state: scan.state,
+    isLoading: scan.isLoading,
+    error: scan.error,
+    refetch: scan.refetch,
+    startGvm: scan.start,
+    stopGvm: scan.stop,
+    pauseGvm: scan.pause,
+    resumeGvm: scan.resume,
+    getLastStartError: scan.getLastStartError,
+    statusError: scan.statusError,
+    startError: scan.startError,
+    getLastActionError: scan.getLastActionError,
+  }), [scan])
 }
 
 export default useGvmStatus

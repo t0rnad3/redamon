@@ -1,26 +1,32 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, Link } from 'lucide-react'
-import { Toggle } from '@/components/ui'
+import { ChevronDown, Link, Play } from 'lucide-react'
+import { Toggle, WikiInfoButton } from '@/components/ui'
 import type { Project } from '@prisma/client'
+import { CredentialShortcut } from '@/components/settings/CredentialShortcut'
+import { useCredentialKeys } from '@/hooks/useCredentialKeys'
 import styles from '../ProjectForm.module.css'
+import { NodeInfoTooltip } from '../NodeInfoTooltip'
 import { TimeEstimate } from '../TimeEstimate'
+import { FileImportButton } from '../FileImportButton'
 
 type FormData = Omit<Project, 'id' | 'userId' | 'createdAt' | 'updatedAt' | 'user'>
 
 interface GauSectionProps {
   data: FormData
   updateField: <K extends keyof FormData>(field: K, value: FormData[K]) => void
+  onRun?: () => void
 }
 
 const PROVIDER_OPTIONS = ['wayback', 'commoncrawl', 'otx', 'urlscan']
 
-export function GauSection({ data, updateField }: GauSectionProps) {
+export function GauSection({ data, updateField, onRun }: GauSectionProps) {
   const [isOpen, setIsOpen] = useState(true)
+  const keys = useCredentialKeys()
 
   const toggleProvider = (provider: string) => {
-    const current = data.gauProviders
+    const current = data.gauProviders ?? []
     if (current.includes(provider)) {
       updateField('gauProviders', current.filter(p => p !== provider))
     } else {
@@ -29,53 +35,67 @@ export function GauSection({ data, updateField }: GauSectionProps) {
   }
 
   return (
-    <div className={styles.section}>
+    <div className={`${styles.section} ${styles.formSkin}`}>
       <div className={styles.sectionHeader} onClick={() => setIsOpen(!isOpen)}>
         <h2 className={styles.sectionTitle}>
           <Link size={16} />
           GAU (GetAllUrls) Passive Discovery
+          <NodeInfoTooltip section="Gau" />
+          <WikiInfoButton target="Gau" />
+          <span className={styles.badgePassive}>Passive</span>
         </h2>
-        <ChevronDown
-          size={16}
-          className={`${styles.sectionIcon} ${isOpen ? styles.sectionIconOpen : ''}`}
-        />
-      </div>
-
-      {isOpen && (
-        <div className={styles.sectionContent}>
-          <p className={styles.sectionDescription}>
-            Passive URL discovery using GetAllUrls (GAU). Retrieves historical URLs from web archives and threat intelligence sources without touching the target directly. Complements Katana's active crawling with archived data.
-          </p>
-          <div className={styles.toggleRow}>
-            <div>
-              <span className={styles.toggleLabel}>Enable GAU</span>
-              <p className={styles.toggleDescription}>Fetch historical URLs from Wayback Machine, Common Crawl, OTX, and URLScan</p>
-              <TimeEstimate estimate="~20-60 sec per domain" />
-            </div>
+        <div className={styles.sectionHeaderRight}>
+          {onRun && data.gauEnabled && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onRun() }}
+              className={styles.runPartialButton}
+              title="Run GAU"
+            >
+              <Play size={10} /> Run partial recon
+            </button>
+          )}
+          <div onClick={(e) => e.stopPropagation()}>
             <Toggle
               checked={data.gauEnabled}
               onChange={(checked) => updateField('gauEnabled', checked)}
             />
           </div>
+          <ChevronDown
+            size={16}
+            className={`${styles.sectionIcon} ${isOpen ? styles.sectionIconOpen : ''}`}
+          />
+        </div>
+      </div>
+
+      {isOpen && (
+        <div className={styles.sectionContent}>
+          <p className={styles.sectionDescription}>
+            Passive URL discovery using GetAllUrls (GAU). Retrieves historical URLs from web archives and threat intelligence sources without touching the target directly. Complements Katana&apos;s active crawling with archived data.
+            GAU works without any API keys. A URLScan API key, set under Providers while urlscan is on, gets higher rate limits and more results from URLScan.
+          </p>
 
           {data.gauEnabled && (
             <>
               <div className={styles.subSection}>
                 <h3 className={styles.subSectionTitle}>Providers</h3>
-                <p className={styles.fieldHint} style={{ marginBottom: '0.5rem' }}>Data sources to query for archived URLs</p>
+                <p className={styles.fieldHint}>Data sources to query for archived URLs</p>
                 <div className={styles.checkboxGroup}>
                   {PROVIDER_OPTIONS.map(provider => (
                     <label key={provider} className="checkboxLabel">
                       <input
                         type="checkbox"
                         className="checkbox"
-                        checked={data.gauProviders.includes(provider)}
+                        checked={(data.gauProviders ?? []).includes(provider)}
                         onChange={() => toggleProvider(provider)}
                       />
                       {provider}
                     </label>
                   ))}
                 </div>
+                {(data.gauProviders ?? []).includes('urlscan') && (
+                  <CredentialShortcut settingsKey="urlscanApiKey" keys={keys} optional />
+                )}
               </div>
 
               <div className={styles.fieldRow}>
@@ -85,7 +105,7 @@ export function GauSection({ data, updateField }: GauSectionProps) {
                     type="number"
                     className="textInput"
                     value={data.gauMaxUrls}
-                    onChange={(e) => updateField('gauMaxUrls', parseInt(e.target.value) || 1000)}
+                    onChange={(e) => updateField('gauMaxUrls', parseInt(e.target.value) || 50000)}
                     min={1}
                   />
                   <span className={styles.fieldHint}>Maximum URLs to fetch per domain (0 = unlimited)</span>
@@ -117,11 +137,26 @@ export function GauSection({ data, updateField }: GauSectionProps) {
                   <span className={styles.fieldHint}>Parallel fetch threads</span>
                 </div>
                 <div className={styles.fieldGroup}>
+                  <label className={styles.fieldLabel}>Workers</label>
+                  <input
+                    type="number"
+                    className="textInput"
+                    value={data.gauWorkers ?? 10}
+                    onChange={(e) => updateField('gauWorkers', parseInt(e.target.value) || 10)}
+                    min={1}
+                    max={20}
+                  />
+                  <span className={styles.fieldHint}>Parallel domain query workers</span>
+                </div>
+              </div>
+
+              <div className={styles.fieldRow}>
+                <div className={styles.fieldGroup}>
                   <label className={styles.fieldLabel}>Year Range</label>
                   <input
                     type="text"
                     className="textInput"
-                    value={data.gauYearRange.join(', ')}
+                    value={(data.gauYearRange ?? []).join(', ')}
                     onChange={(e) => updateField('gauYearRange', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
                     placeholder="2020, 2024 (empty = all years)"
                   />
@@ -144,13 +179,19 @@ export function GauSection({ data, updateField }: GauSectionProps) {
                 <h3 className={styles.subSectionTitle}>Blacklist Extensions</h3>
                 <div className={styles.fieldGroup}>
                   <label className={styles.fieldLabel}>File Extensions to Exclude</label>
-                  <input
-                    type="text"
-                    className="textInput"
-                    value={data.gauBlacklistExtensions.join(', ')}
-                    onChange={(e) => updateField('gauBlacklistExtensions', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
-                    placeholder="png, jpg, css, pdf, zip"
-                  />
+                  <div className={styles.fileImportWrap}>
+                    <input
+                      type="text"
+                      className="textInput"
+                      value={(data.gauBlacklistExtensions ?? []).join(', ')}
+                      onChange={(e) => updateField('gauBlacklistExtensions', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
+                      placeholder="png, jpg, css, pdf, zip"
+                    />
+                    <FileImportButton
+                      fieldName="extensions"
+                      onImport={(values) => updateField('gauBlacklistExtensions', values)}
+                    />
+                  </div>
                   <span className={styles.fieldHint}>Skip static assets like images, fonts, and documents</span>
                 </div>
               </div>
@@ -209,26 +250,24 @@ export function GauSection({ data, updateField }: GauSectionProps) {
                         />
                         <span className={styles.fieldHint}>Concurrent verification threads</span>
                       </div>
-                      <div className={styles.fieldGroup}>
-                        <label className={styles.fieldLabel}>Verify Docker Image</label>
-                        <input
-                          type="text"
-                          className="textInput"
-                          value={data.gauVerifyDockerImage}
-                          disabled
-                        />
-                      </div>
                     </div>
 
                     <div className={styles.fieldGroup}>
                       <label className={styles.fieldLabel}>Accept Status Codes</label>
-                      <input
-                        type="text"
-                        className="textInput"
-                        value={data.gauVerifyAcceptStatus.join(', ')}
-                        onChange={(e) => updateField('gauVerifyAcceptStatus', e.target.value.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n)))}
-                        placeholder="200, 201, 301, 302, 307, 308, 401, 403"
-                      />
+                      <div className={styles.fileImportWrap}>
+                        <input
+                          type="text"
+                          className="textInput"
+                          value={(data.gauVerifyAcceptStatus ?? []).join(', ')}
+                          onChange={(e) => updateField('gauVerifyAcceptStatus', e.target.value.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n)))}
+                          placeholder="200, 201, 301, 302, 307, 308, 401, 403"
+                        />
+                        <FileImportButton
+                          fieldName="status codes"
+                          validator={(t) => /^\d+$/.test(t)}
+                          onImport={(values) => updateField('gauVerifyAcceptStatus', values.map(v => parseInt(v)).filter(n => !isNaN(n)))}
+                        />
+                      </div>
                       <span className={styles.fieldHint}>Status codes that indicate a live URL. Include 401/403 for auth-protected endpoints</span>
                     </div>
 
@@ -294,16 +333,6 @@ export function GauSection({ data, updateField }: GauSectionProps) {
                     </div>
                   </>
                 )}
-              </div>
-
-              <div className={styles.fieldGroup}>
-                <label className={styles.fieldLabel}>Docker Image</label>
-                <input
-                  type="text"
-                  className="textInput"
-                  value={data.gauDockerImage}
-                  disabled
-                />
               </div>
             </>
           )}

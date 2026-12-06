@@ -12,6 +12,26 @@ RedAmon is an **educational and research tool** designed exclusively for:
 - Testing on systems you own or have explicit written permission to test
 - Learning about offensive security techniques in controlled environments
 
+### Statement on Misuse (25 November 2026)
+
+RedAmon is built for authorized security testing. Using it, or any modified version of it, against systems without the owner's permission is a crime in most countries and is contrary to everything this project is for.
+
+Public threat-intelligence reporting in 2026 has described criminals misusing open-source AI penetration-testing frameworks, and has named RedAmon among the frameworks of this kind.
+
+The author and contributors:
+
+- **Condemn** any use of RedAmon to access, attack or disrupt systems without authorization
+- Have **no connection** with anyone who uses it that way, and give them no support of any kind
+- Will not help, answer, or accept contributions from anyone who shows they are using RedAmon without authorization
+
+RedAmon sends no telemetry to its authors. The author does not know who runs it or against what, and cannot stop a copy that someone else is running.
+
+### Built-in Safeguards and Modified Versions
+
+RedAmon ships with safeguards meant to keep it on authorized targets: a project marked as targeting someone else's systems will not start without a recorded authorization and a rate limit; authorizations are kept in an append-only record; a Target Guardrail refuses government, financial and other sensitive domains; and approval gates require a person to confirm exploitation steps. They are best-effort, not guarantees (see *Autonomous AI Agent — Unintended Effects*).
+
+The only official source of RedAmon is [github.com/samugit83/redamon](https://github.com/samugit83/redamon). Forks, mirrors and builds that remove or bypass these safeguards are not made, endorsed or supported by the author. Removing them in order to use RedAmon against systems without permission is exactly the misuse this project condemns.
+
 ### Disclaimer of Liability
 
 **THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.**
@@ -33,6 +53,7 @@ By using this software, you acknowledge and agree that:
    - Computer Fraud and Abuse Act (CFAA) - United States
    - Computer Misuse Act 1990 - United Kingdom
    - Directive 2013/40/EU - European Union
+   - Article 615-ter of the Codice Penale (unauthorized access to a computer system) - Italy
    - And similar laws in other jurisdictions
 4. **Violations can result in severe civil and criminal penalties**, including fines and imprisonment
 
@@ -120,6 +141,19 @@ This project stores user-provided API keys and credentials for integration with 
 - **API key rotation**: Users should regularly rotate all configured API keys and revoke them immediately after engagements conclude
 - **Database backups**: If you create database backups, ensure they are encrypted and stored securely, as they will contain all plaintext credentials
 
+### Self-Hosted Deployment and Internet-Facing Instances
+
+This repository includes deployment tooling and documentation (see the **`tooling/deploy/`** directory) for provisioning a RedAmon instance on a remote Linux server (EC2 or any VPS). This tooling is provided **strictly to help an operator self-host a single instance for their own authorized use.** By deploying RedAmon with it, you acknowledge and agree that:
+
+- **Single-operator self-hosting only, not a service**: The deployment tooling is intended for standing up **your own private instance**. It is **NOT** a means to offer RedAmon as a hosted, multi-tenant, or "attack-as-a-service" offering to third parties. Operating RedAmon as a service through which others conduct security testing is outside the intended, supported, and licensed use of this tool, and may carry additional legal obligations and liability that you assume entirely
+- **Deployment grants no authorization**: Standing up a RedAmon instance — publicly reachable or otherwise — **does not grant you authorization to scan, probe, or attack anything.** Every engagement still requires explicit, written authorization from the target's owner, exactly as described throughout this disclaimer
+- **An exposed instance is itself a high-value target**: A deployed RedAmon instance stores API keys and custom HTTP headers **in plaintext** (see *Credential and API Key Storage*), along with reconnaissance data, exploitation results, discovered secrets, and reverse-shell/listener configuration. If compromised, an attacker gains not only this sensitive data but a pre-armed offensive toolkit. **Securing the deployed host is your sole responsibility**
+- **Minimum hardening expectations**: If you expose the instance to the internet, you are responsible for, at minimum: a **strong, unique administrator credential** (never a default or weak password on a public origin), TLS on the single public origin, keeping all other services (agent API, databases, MCP servers, orchestrator, reverse-shell catcher) bound to loopback and not published, host firewalling, prompt patching, and access logging. The `tooling/deploy/` tooling aims to establish this baseline, but you must verify and maintain it
+- **Safety defaults must remain enabled**: The deployment tooling does **not** disable RedAmon's safety controls, and you should not either. **Approval gates, Rules of Engagement (RoE), and the Target Guardrail must remain enabled** on any deployed instance. Disabling them on an internet-reachable, autonomous offensive system materially increases the risk of unintended, unauthorized, or out-of-scope actions (see *Autonomous AI Agent — Unintended Effects*)
+- **You become the host operator**: Once deployed, you are the operator of the host and are responsible for its security, its lawful operation, its data retention, and compliance with the laws of the jurisdiction in which it is hosted and from which it is operated. Cloud providers' acceptable-use policies also apply to **your** instance, not only to targets
+- **Non-commercial exemptions depend on how you deploy**: The open-source and research exemptions this project relies on (see *AI Regulation and EU AI Act*) depend on non-commercial, research-oriented use. Deploying RedAmon in a commercial, hosted, or otherwise regulated capacity shifts provider/deployer obligations onto you and may remove those exemptions
+- **No warranty for RedAmon's own security defects; internet exposure is at your own risk**: RedAmon is provided "AS IS" with **no warranty of any kind** (see the *MIT License* and *Disclaimer of Liability*), and this expressly extends to **security defects, bugs, or vulnerabilities in RedAmon's own code** (webapp, agent, orchestrator, MCP servers, and bundled components). RedAmon is **designed local-only**; exposing an instance to the public internet is a deliberate choice you make, and you accept that such an instance may be compromised — including through undiscovered vulnerabilities in RedAmon itself — with any resulting damage, data loss, credential exposure, or downstream harm to you or to third parties being **your sole responsibility**. To the maximum extent permitted by applicable law, the authors and contributors accept **no liability** for any consequence arising from a defect in this software, whether the instance is run locally or exposed to the internet. This allocation of risk does not purport to exclude liability that cannot be excluded by law (e.g., liability for willful misconduct or gross negligence). If you discover such a vulnerability, report it privately and do not exploit it, per **[SECURITY.md](SECURITY.md)**
+
 ### Responsible Disclosure
 
 If you discover vulnerabilities:
@@ -138,13 +172,13 @@ For learning and practice, use **authorized sandbox environments** such as:
 - [TryHackMe](https://tryhackme.com/)
 - [VulnHub](https://www.vulnhub.com/)
 - [DVWA](https://dvwa.co.uk/) (Damn Vulnerable Web Application)
-- The included `guinea_pigs/` test environments in this repository
+- The included `testing/guinea_pigs/` test environments in this repository
 
 **Never practice on production systems or networks you do not own.**
 
 ### Intentionally Vulnerable Test Environments
 
-This repository includes intentionally vulnerable applications in the `guinea_pigs/` directory (e.g., Apache servers with known CVEs). These are provided **strictly for isolated lab testing**:
+This repository includes intentionally vulnerable applications in the `testing/guinea_pigs/` directory (e.g., Apache servers with known CVEs). These are provided **strictly for isolated lab testing**:
 
 - **Isolated deployment only**: These vulnerable environments must **NEVER** be deployed on publicly accessible infrastructure, cloud instances with public IPs, or any network reachable from the internet
 - **Fictitious credentials**: Any credentials bundled with test environments are entirely fictitious and intended solely for demonstration. Do **NOT** reuse these credentials in any real system
@@ -171,9 +205,20 @@ This software shall **NOT** be used for:
 - Circumventing security measures on systems you do not own
 - Any activity that could cause harm to individuals or organizations
 
+### Autonomous AI Agent — Unintended Effects
+
+RedAmon's AI agent operates **autonomously**, making real-time decisions about which tools to invoke, which vulnerabilities to exploit, and how to chain attack steps — with minimal or no human intervention. By using this tool in autonomous mode (i.e., with approval gates disabled), you acknowledge and accept that:
+
+- **Unpredictable behavior**: The AI agent may take actions that were not explicitly anticipated, including targeting services, ports, or endpoints outside the user's intended scope, depending on the information it discovers during operation
+- **Collateral impact**: Autonomous exploitation, brute-force attacks, and post-exploitation activities can cause **service degradation, data corruption, account lockouts, or unintended denial-of-service** on target systems
+- **Scope drift**: The agent's autonomous reasoning may lead it to explore attack paths that extend beyond the originally intended scope, especially when chaining multiple exploits or pivoting through networks
+- **No guaranteed containment**: While Rules of Engagement (RoE) and the Target Guardrail provide constraints, they are best-effort safeguards — not absolute guarantees. The AI agent's behavior depends on the underlying LLM, which may not perfectly follow all restrictions in all circumstances
+- **User assumes all risk**: The authors and contributors accept **no liability** for any damage, data loss, service disruption, or legal consequences arising from the autonomous operation of the AI agent. You are solely responsible for supervising the agent's actions and ensuring they remain within your authorized scope
+- **Recommendation**: Keep **approval gates enabled** (the default) for exploitation and post-exploitation phases. Disabling them grants the agent full autonomy over offensive operations and significantly increases the risk of unintended consequences
+
 ### Exploitation Capabilities and Scope Boundaries
 
-This tool integrates with **Metasploit Framework** and other exploitation tools capable of active exploitation, including reverse shells, Meterpreter sessions, and brute force attacks. Users must understand the following:
+This tool integrates with **Metasploit Framework** and other exploitation tools capable of active exploitation, including reverse shells, Meterpreter sessions, and credential testing. Users must understand the following:
 
 - **Authorization scope**: Your written authorization document should explicitly specify the **exact services, CVEs, IP ranges, and timeframes** permitted for exploitation. Do not exploit targets or vulnerabilities outside the defined scope
 - **Session management**: Meterpreter and shell sessions establish persistent access to compromised systems. Users must ensure that sessions do not **exceed the authorized time window** and are properly terminated after testing
@@ -195,36 +240,24 @@ The techniques demonstrated are already publicly known and documented. This tool
 
 ### Third-Party Security Tools and Licenses
 
-RedAmon integrates, bundles, or invokes the following third-party open-source tools. Each tool is governed by its own license and terms. **The authors of RedAmon do not own, maintain, or provide warranty for any of these tools.** Users must independently comply with each tool's license:
-
-| Tool | Purpose | License |
-|------|---------|---------|
-| Naabu | Port scanning | AGPL-3.0 (ProjectDiscovery) |
-| Nuclei | Vulnerability scanning (template-based) | AGPL-3.0 (ProjectDiscovery) |
-| Katana | Web crawling and endpoint discovery | AGPL-3.0 (ProjectDiscovery) |
-| HTTPx | HTTP probing and technology detection | AGPL-3.0 (ProjectDiscovery) |
-| GAU (GetAllUrls) | Passive URL discovery from web archives | MIT |
-| Kiterunner | API endpoint discovery | Open Source |
-| Knockpy | Subdomain enumeration | Open Source |
-| Wappalyzer | Technology fingerprinting | GPL-3.0 |
-| Metasploit Framework | Exploitation and post-exploitation | BSL-2.0 (Rapid7) |
-| GVM/OpenVAS | Network vulnerability assessment | AGPL-3.0 (Greenbone) |
-| Nmap | Network scanning and service detection | GPL |
-| Tor / Proxychains | Anonymous network routing (optional) | BSD / LGPL-2.1+ |
-| Neo4j Community | Graph database for recon data | Neo4j Community License |
-| PostgreSQL | Relational database | PostgreSQL License (BSD-like) |
+RedAmon integrates, bundles, or invokes numerous third-party open-source tools (port scanners, vulnerability scanners, exploitation frameworks, databases, and more). Each tool is governed by its own license and terms. **The authors of RedAmon do not own, maintain, or provide warranty for any of these tools.** Users must independently comply with each tool's license. The complete, authoritative list of bundled tools, their purposes, their licenses, and their upstream source-code locations is maintained in **[THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)**.
 
 - **No warranty on third-party behavior**: The authors make no guarantees about the accuracy, reliability, or safety of any third-party tool's output
 - **License compliance**: Some tools use **AGPL-3.0** or **GPL** licenses, which impose specific obligations on distribution and modification. Users must review and comply with each license independently
+- **AGPL-3.0 source code availability**: Several tools bundled in RedAmon's Docker images (including Nuclei, Naabu, Katana, HTTPx, Subfinder, Hydra, GVM/OpenVAS, and Kiterunner) are licensed under AGPL-3.0. The complete corresponding source code for all AGPL-licensed components is available at their respective upstream repositories. See **[THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md)** for the full list of tools, their licenses, and source code locations
 - **Tool updates**: Third-party tools may update their templates, modules, or databases automatically (e.g., Nuclei templates, Metasploit modules). The authors are not responsible for changes introduced by upstream tool updates
 
 ### AI Regulation and EU AI Act
 
-This project is a **Scientific Research Project** intended to explore AI-driven security automation. Under the **EU AI Act (Regulation 2024/1689)**, AI systems developed and put into service for the sole purpose of scientific research and development are generally exempt from the heaviest regulatory requirements.
+This project is a **non-commercial, open-source research project** intended to explore AI-driven security automation. Under the **EU AI Act (Regulation 2024/1689)**:
 
+- **Open-Source Exemption (Article 2(12))**: This software is released under a free and open-source license (MIT) with no commercial purpose or monetization. Under Article 2(12) of the EU AI Act, AI components made available under free and open-source licenses are exempt from provider obligations, except for prohibited practices (Article 5) and transparency obligations (Article 50). This exemption does not apply if the software is monetized or deployed in a high-risk context as defined in Annex III
+- **Scientific Research Exemption (Article 2(6))**: Additionally, AI systems developed and put into service for the sole purpose of scientific research and development are generally exempt from the heaviest regulatory requirements
+- **Transparency (Article 50)**: This tool integrates third-party Large Language Models (LLMs) that autonomously generate security analysis, tool selection decisions, and attack strategies. All AI-generated outputs should be treated as machine-generated content. The AI agent's decisions are not human decisions — users must exercise independent judgment before acting on any AI-generated recommendation
 - **Non-Commercial/Research Use**: This tool is not intended for commercial deployment or "High-Risk" use cases as defined by the EU AI Act
-- **No Built-in Governance Framework**: This project does not include a built-in governance or compliance framework. Users are strongly encouraged to run this tool in **isolated, self-hosted environments** to ensure data sovereignty and compliance with local laws (e.g., GDPR, national cybersecurity regulations)
-- **User-Managed Compliance**: If deploying in any capacity beyond personal research, the user is solely responsible for implementing appropriate governance, logging, and oversight mechanisms
+- **No Built-in Governance Framework**: This project does not include a built-in governance or compliance framework. By default RedAmon is designed to run **local-only** (single host, single operator, not exposed to the public internet). Users are strongly encouraged to keep it in **isolated, self-hosted environments** to ensure data sovereignty and compliance with local laws (e.g., GDPR, national cybersecurity regulations). The optional deployment tooling in `tooling/deploy/` supports internet-facing self-hosting as a **deliberate, hardened exception** to this default — it is single-operator self-hosting behind a TLS reverse proxy and firewall, not a commercial or multi-tenant service (see *Self-Hosted Deployment and Internet-Facing Instances*)
+- **User-Managed Compliance**: If deploying in any capacity beyond personal research, the user is solely responsible for implementing appropriate governance, logging, and oversight mechanisms. Deployers who use this tool in a high-risk context (Annex III) assume full provider/deployer obligations under the EU AI Act
+- **Liability Shift**: The authors of this open-source project bear no provider obligations under the EU AI Act. Any entity deploying this software commercially or in a regulated context assumes all applicable legal obligations as the provider or deployer under the Act
 
 ### Dual-Use Technology Notice
 
@@ -234,6 +267,8 @@ This software is a "dual-use" technology similar to:
 - Network scanners (used by IT administrators daily)
 
 The authors release this tool for **defensive and educational purposes**. Like Metasploit, Nmap, Burp Suite, and other industry-standard tools, this software is intended for legitimate security professionals.
+
+This software is publicly available open-source code. Users are responsible for ensuring compliance with applicable export control regulations (e.g., US EAR, EU Dual-Use Regulation 2021/821, Wassenaar Arrangement) in their jurisdiction.
 
 ### Acceptance of Terms
 
@@ -249,4 +284,4 @@ For questions about authorized use or licensing, please open an issue on the rep
 
 ---
 
-*Last updated: February 2026*
+*Last updated: November 2026*

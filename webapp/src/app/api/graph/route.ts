@@ -1,21 +1,40 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getSession } from './neo4j'
+import { getGraphSession } from './neo4j'
+import { readLiveGraph } from './liveRead'
+import { getCached, invalidateCache, loadGraph } from './cache'
+import { truncateGraph } from './truncate'
+import { GRAPH_PERF_DEBUG } from './config'
+import { requirePermission } from '@/lib/authz/guards'
+import { graphReadView } from '@/lib/authz/graphReadView'
+import { withRouteErrors } from '@/lib/routeErrors'
+import { REANCHOR_FAILED, reanchorAgentVulnerabilities } from '@/lib/agentVulnReanchor'
+import { graphError } from './graphErrors'
 
-interface Neo4jNode {
-  identity: { low: number; high: number }
-  labels: string[]
-  properties: Record<string, unknown>
+/** The recon nodes an agent finding hangs off that DELETE may remove (a
+ *  Subdomain or Domain parent cannot be deleted here). */
+const AGENT_FINDING_PARENTS: ReadonlySet<string> = new Set(['BaseURL', 'Port', 'IP'])
+
+const NODE_DELETE_REANCHOR_WARNING =
+  "The node was deleted, but the RedAmon agent's findings attached to it could not be re-attached " +
+  `to the graph (${REANCHOR_FAILED}). They are kept; the next recon run or triage run re-attaches them.`
+
+/** A person waits on the delete, which already committed: past this the agent
+ *  finishes the re-anchor on its own and the answer is the same warning. */
+const NODE_DELETE_REANCHOR_TIMEOUT_MS = 15_000
+
+/** A Cypher count: a driver Integer, or a plain number from a test double. */
+function toCount(value: unknown): number {
+  if (typeof value === 'number') return value
+  if (value && typeof (value as { toNumber?: unknown }).toNumber === 'function') {
+    return (value as { toNumber: () => number }).toNumber()
+  }
+  const low = (value as { low?: unknown } | null | undefined)?.low
+  return typeof low === 'number' ? low : 0
 }
 
-interface Neo4jRelationship {
-  identity: { low: number; high: number }
-  start: { low: number; high: number }
-  end: { low: number; high: number }
-  type: string
-  properties: Record<string, unknown>
-}
-
-export async function GET(request: NextRequest) {
+// The ownership checks run before the query's try; a Prisma failure there
+// would otherwise be Next's empty-bodied 500.
+export const GET = withRouteErrors('The graph could not be loaded', async (request: NextRequest) => {
   const searchParams = request.nextUrl.searchParams
   const projectId = searchParams.get('projectId')
 
@@ -26,167 +45,88 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  const session = getSession()
+  // The graph is the project's, whoever reads it: the owner, or someone the project's
+  // access admits (a share, oversight). A project the effective user cannot see answers
+  // 404 before any read (the impersonation-URL BOLA where an admin simulating X, or any
+  // user, reads another user's graph by id).
+  const auth = await requirePermission(request, 'graph:read', { projectId })
+  if (auth instanceof NextResponse) return auth
 
-  try {
-    // Query all nodes and relationships connected to the project
-    // Uses UNION to capture:
-    // 1. Direct relationships where source has project_id
-    // 2. Extended paths for CVE/MITRE chain (Technology -> CVE -> MitreData -> Capec)
-    const result = await session.run(
-      `
-      // Get direct relationships from project nodes
-      MATCH (n)-[r]->(m)
-      WHERE n.project_id = $projectId
-      RETURN n, r, m
+  if (GRAPH_PERF_DEBUG) console.log(`[GraphPerf:API] GET /api/graph projectId=${projectId}`)
 
-      UNION
-
-      // Get CVE chain: Technology -> CVE -> MitreData -> Capec
-      MATCH (t:Technology {project_id: $projectId})-[r1:HAS_KNOWN_CVE]->(c:CVE)
-      RETURN t as n, r1 as r, c as m
-
-      UNION
-
-      MATCH (t:Technology {project_id: $projectId})-[:HAS_KNOWN_CVE]->(c:CVE)-[r2:HAS_CWE]->(cwe:MitreData)
-      RETURN c as n, r2 as r, cwe as m
-
-      UNION
-
-      MATCH (t:Technology {project_id: $projectId})-[:HAS_KNOWN_CVE]->(c:CVE)-[:HAS_CWE]->(cwe:MitreData)-[r3:HAS_CAPEC]->(cap:Capec)
-      RETURN cwe as n, r3 as r, cap as m
-
-      UNION
-
-      // Get Vulnerability relationships (FOUND_AT -> Endpoint, AFFECTS_PARAMETER -> Parameter)
-      // Note: We don't query BaseURL -> Vulnerability as that's redundant
-      // Vulnerabilities connect to Endpoints/Parameters which are already under BaseURL
-      MATCH (v:Vulnerability {project_id: $projectId})-[r5]->(target)
-      RETURN v as n, r5 as r, target as m
-
-      UNION
-
-      // Get SecurityCheck Vulnerabilities linked to IPs
-      MATCH (i:IP {project_id: $projectId})-[r6:HAS_VULNERABILITY]->(v:Vulnerability)
-      RETURN i as n, r6 as r, v as m
-
-      UNION
-
-      // Get SecurityCheck Vulnerabilities linked to Subdomains
-      MATCH (s:Subdomain {project_id: $projectId})-[r7:HAS_VULNERABILITY]->(v:Vulnerability)
-      RETURN s as n, r7 as r, v as m
-
-      UNION
-
-      // Get SecurityCheck Vulnerabilities linked to Domain
-      MATCH (d:Domain {project_id: $projectId})-[r8:HAS_VULNERABILITY]->(v:Vulnerability)
-      RETURN d as n, r8 as r, v as m
-
-      UNION
-
-      // Get GVM Vulnerability -> CVE chain (for CVE enrichment from GVM findings)
-      MATCH (v:Vulnerability {project_id: $projectId})-[r9:HAS_CVE]->(c:CVE)
-      RETURN v as n, r9 as r, c as m
-
-      UNION
-
-      // Get CVE -> CWE -> CAPEC chain from GVM-linked CVEs
-      MATCH (v:Vulnerability {project_id: $projectId})-[:HAS_CVE]->(c:CVE)-[r10:HAS_CWE]->(cwe:MitreData)
-      RETURN c as n, r10 as r, cwe as m
-
-      UNION
-
-      MATCH (v:Vulnerability {project_id: $projectId})-[:HAS_CVE]->(c:CVE)-[:HAS_CWE]->(cwe:MitreData)-[r11:HAS_CAPEC]->(cap:Capec)
-      RETURN cwe as n, r11 as r, cap as m
-
-      UNION
-
-      // Get TLS Certificates linked to BaseURLs
-      MATCH (u:BaseURL {project_id: $projectId})-[r12:HAS_CERTIFICATE]->(c:Certificate)
-      RETURN u as n, r12 as r, c as m
-
-      UNION
-
-      // Get AttackChain nodes and their relationships (HAS_STEP, CHAIN_TARGETS)
-      MATCH (ac:AttackChain {project_id: $projectId})-[r16]->(target)
-      RETURN ac as n, r16 as r, target as m
-
-      UNION
-
-      // Get ChainStep relationships (NEXT_STEP, PRODUCED, FAILED_WITH, LED_TO, STEP_TARGETED, STEP_EXPLOITED)
-      MATCH (s:ChainStep {project_id: $projectId})-[r17]->(target)
-      RETURN s as n, r17 as r, target as m
-
-      UNION
-
-      // Get ChainFinding bridge relationships (FOUND_ON, FINDING_RELATES_CVE, CREDENTIAL_FOR)
-      MATCH (f:ChainFinding {project_id: $projectId})-[r18]->(target)
-      RETURN f as n, r18 as r, target as m
-
-      UNION
-
-      // Get ChainDecision outgoing relationships (DECISION_PRECEDED -> ChainStep)
-      MATCH (d:ChainDecision {project_id: $projectId})-[r19]->(target)
-      RETURN d as n, r19 as r, target as m
-      `,
-      { projectId }
-    )
-
-    const nodesMap = new Map<string, { id: string; name: string; type: string; properties: Record<string, unknown> }>()
-    const links: { source: string; target: string; type: string }[] = []
-
-    result.records.forEach((record) => {
-      const sourceNode = record.get('n') as Neo4jNode
-      const targetNode = record.get('m') as Neo4jNode
-      const relationship = record.get('r') as Neo4jRelationship
-
-      const sourceId = `${sourceNode.identity.low}`
-      const targetId = `${targetNode.identity.low}`
-
-      if (!nodesMap.has(sourceId)) {
-        nodesMap.set(sourceId, {
-          id: sourceId,
-          name: getNodeName(sourceNode),
-          type: sourceNode.labels[0] || 'Unknown',
-          properties: serializeProperties(sourceNode.properties),
-        })
-      }
-
-      if (!nodesMap.has(targetId)) {
-        nodesMap.set(targetId, {
-          id: targetId,
-          name: getNodeName(targetNode),
-          type: targetNode.labels[0] || 'Unknown',
-          properties: serializeProperties(targetNode.properties),
-        })
-      }
-
-      links.push({
-        source: sourceId,
-        target: targetId,
-        type: relationship.type,
-      })
-    })
-
-    const nodes = Array.from(nodesMap.values())
-
-    return NextResponse.json({
-      nodes,
-      links,
-      projectId,
-    })
-  } catch (error) {
-    console.error('Graph query error:', error)
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Query failed' },
-      { status: 500 }
-    )
-  } finally {
-    await session.close()
+  // Allow clients to bypass server cache (used after pipeline completion
+  // to ensure background graph-DB writes are picked up)
+  const fresh = searchParams.get('fresh') === '1'
+  if (fresh) {
+    invalidateCache(projectId)
+    if (GRAPH_PERF_DEBUG) console.log(`[GraphPerf:API] Fresh request -- cache invalidated for ${projectId}`)
   }
-}
 
-export async function DELETE(request: NextRequest) {
+  const ifNoneMatch = request.headers.get('if-none-match')
+
+  // The cache holds the project's graph as read, keyed by the project alone;
+  // concurrent misses share one read. What this reader may see of it is decided
+  // below, on every request, hit or miss.
+  let entry = getCached(projectId)
+  if (GRAPH_PERF_DEBUG) {
+    console.log(`[GraphPerf:API] Cache ${entry ? `HIT (age=${Date.now() - entry.timestamp}ms)` : 'MISS'} for ${projectId}`)
+  }
+  if (!entry) {
+    try {
+      entry = await loadGraph(projectId, async () => {
+        // Same read path the version endpoint uses for the CURRENT version
+        // (Scan Timeline Section 4.1), including the orphan-chain reconcile.
+        const full = await readLiveGraph(projectId)
+        // Bound the payload BEFORE it is cached or serialised: the response object,
+        // the cached copy and the JSON string are all live at once, so an unbounded
+        // graph is held three times over.
+        const { nodes, links, info } = truncateGraph(full.nodes, full.links)
+        if (info.truncated) {
+          console.warn(
+            `[Graph] project=${projectId} truncated to ${info.returnedNodes}/${info.totalNodes} nodes ` +
+            `(${info.returnedLinks}/${info.totalLinks} links); raise GRAPH_MAX_NODES to change`,
+          )
+        }
+        return { data: { nodes, links }, info }
+      })
+    } catch (error) {
+      return graphError(error, 'The graph query failed', 'Graph query error')
+    }
+  }
+
+  // The view's ETag names what it leaves out, so a browser holding another
+  // reader's view (the owner's, before a share narrowed) never gets a 304.
+  const view = graphReadView({ ...entry.data, etag: entry.etag }, auth.access)
+  if (ifNoneMatch && ifNoneMatch === `"${view.etag}"`) {
+    if (GRAPH_PERF_DEBUG) console.log(`[GraphPerf:API] 304 Not Modified -- ETag matched for ${projectId}`)
+    return new NextResponse(null, {
+      status: 304,
+      headers: {
+        'ETag': `"${view.etag}"`,
+        'Cache-Control': 'private, no-cache',
+      },
+    })
+  }
+
+  // `truncated` only when it is: a truthy `{truncated: false}` object read as
+  // partial in `if (data.truncated)`.
+  const responseData = JSON.stringify({
+    nodes: view.nodes, links: view.links, projectId,
+    ...(entry.info?.truncated ? { truncated: entry.info } : {}),
+  })
+  if (GRAPH_PERF_DEBUG) console.log(`[GraphPerf:API] Response size: ${(responseData.length / 1024).toFixed(1)}KB`)
+
+  return new NextResponse(responseData, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json',
+      'ETag': `"${view.etag}"`,
+      'Cache-Control': 'private, no-cache',
+    },
+  })
+})
+
+export const DELETE = withRouteErrors('The node could not be deleted', async (request: NextRequest) => {
   const searchParams = request.nextUrl.searchParams
   const nodeId = searchParams.get('nodeId')
   const projectId = searchParams.get('projectId')
@@ -198,311 +138,71 @@ export async function DELETE(request: NextRequest) {
     )
   }
 
-  const session = getSession()
+  // Only the project's effective owner may delete its graph nodes.
+  const auth = await requirePermission(request, 'graph:edit', { projectId })
+  if (auth instanceof NextResponse) return auth
 
+  // The project's owner: the graph tenant every node of the project carries.
+  const tenant = auth.access!.project.userId
+  const session = getGraphSession()
+
+  let deleted: number
+  let orphanedAgentFindings: boolean
   try {
-    // Delete any node except Domain and Subdomain (protected)
+    // Delete any node except Domain and Subdomain (protected). An agent
+    // finding itself is deleted like any node, whatever protects it: one
+    // deliberate act on one node.
+    //
+    // The labels and the agent findings this node parented are read in the
+    // same statement, before DETACH DELETE takes the parent edges with it.
     const result = await session.run(
       `
       MATCH (n)
       WHERE id(n) = toInteger($nodeId)
-        AND n.project_id = $projectId
+        AND n.project_id = $projectId AND n.user_id = $tenant
         AND NOT (n:Domain OR n:Subdomain)
+      WITH n, labels(n) AS nodeLabels,
+           size([(n)-[:HAS_VULNERABILITY]->(v:Vulnerability)
+                 WHERE v.project_id = $projectId AND v.user_id = $tenant
+                   AND v.source = 'agent' | v]) AS agentChildren
       DETACH DELETE n
-      RETURN count(n) as deleted
+      RETURN count(n) AS deleted, head(collect(nodeLabels)) AS labels, sum(agentChildren) AS agentChildren
       `,
-      { nodeId, projectId }
+      { nodeId, projectId, tenant }
     )
 
-    const deleted = result.records[0]?.get('deleted')?.low ?? 0
-
-    if (deleted === 0) {
-      return NextResponse.json(
-        { error: 'Node not found or not deletable' },
-        { status: 404 }
-      )
-    }
-
-    return NextResponse.json({ success: true, deleted })
+    const record = result.records[0]
+    deleted = toCount(record?.get('deleted'))
+    const labels = (record?.get('labels') ?? []) as string[]
+    orphanedAgentFindings = toCount(record?.get('agentChildren')) > 0 &&
+      labels.some(l => AGENT_FINDING_PARENTS.has(l))
   } catch (error) {
-    console.error('Graph delete error:', error)
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Delete failed' },
-      { status: 500 }
-    )
+    return graphError(error, 'Delete failed', 'Graph delete error')
   } finally {
     await session.close()
   }
-}
 
-function getNodeName(node: Neo4jNode): string {
-  const props = node.properties
-  const label = node.labels[0]
+  if (deleted === 0) {
+    return NextResponse.json(
+      { error: 'Node not found or not deletable' },
+      { status: 404 }
+    )
+  }
 
-  // Special handling for DNS records - show TYPE and value
-  if (label === 'DNSRecord' || label === 'DNS') {
-    const recordType = props.type as string || props.record_type as string || ''
-    const value = props.value as string || props.data as string || ''
-    if (recordType && value) {
-      return `${recordType}\n${value}`
+  invalidateCache(projectId)
+
+  // The agent findings this node parented have no parent now. Re-attach them
+  // (to the host's next recon node on the ladder) rather than wait for the next
+  // recon or triage run. The delete already committed, so a failure is a
+  // warning, never a failed delete; the findings are kept either way.
+  if (orphanedAgentFindings) {
+    const reanchor = await reanchorAgentVulnerabilities(projectId, tenant, NODE_DELETE_REANCHOR_TIMEOUT_MS)
+    if (!reanchor.ok) {
+      return NextResponse.json({ success: true, deleted, warnings: [NODE_DELETE_REANCHOR_WARNING] })
     }
   }
 
-  // Special handling for Port nodes - show port number and protocol
-  if (label === 'Port') {
-    const portNumber = props.number as number || props.port as number || ''
-    const protocol = props.protocol as string || 'tcp'
-    if (portNumber) {
-      return `${portNumber}/${protocol}`
-    }
-  }
+  return NextResponse.json({ success: true, deleted })
+})
 
-  // Special handling for Service nodes - show service name with port
-  if (label === 'Service') {
-    const serviceName = props.name as string || ''
-    const portNumber = props.port_number as number || ''
-    if (serviceName && portNumber) {
-      return `${serviceName}:${portNumber}`
-    }
-    if (serviceName) {
-      return serviceName
-    }
-  }
-
-  // Special handling for URL nodes - show host + path
-  if (label === 'URL') {
-    const url = props.url as string || ''
-    if (url) {
-      try {
-        const urlObj = new URL(url)
-        // Show host + path (without protocol)
-        return urlObj.host + (urlObj.pathname !== '/' ? urlObj.pathname : '') + urlObj.search
-      } catch {
-        return url
-      }
-    }
-  }
-
-  // Special handling for Technology nodes - show name and version
-  if (label === 'Technology') {
-    const techName = props.name as string || ''
-    const version = props.version as string || ''
-    if (techName && version) {
-      return `${techName} v${version}`
-    }
-    if (techName) {
-      return techName
-    }
-  }
-
-  // Special handling for Header nodes - show header name
-  if (label === 'Header') {
-    const headerName = props.name as string || ''
-    const headerValue = props.value as string || ''
-    if (headerName) {
-      // Truncate long header values
-      const truncatedValue = headerValue.length > 30 ? headerValue.substring(0, 30) + '...' : headerValue
-      return truncatedValue ? `${headerName}: ${truncatedValue}` : headerName
-    }
-  }
-
-  // Special handling for CVE nodes - show CVE ID and severity
-  if (label === 'CVE') {
-    const cveId = props.id as string || ''
-    const severity = props.severity as string || ''
-    const cvss = props.cvss as number
-    if (cveId) {
-      if (severity && cvss) {
-        return `${cveId}\n${severity} (${cvss})`
-      }
-      if (severity) {
-        return `${cveId}\n${severity}`
-      }
-      return cveId
-    }
-  }
-
-  // Special handling for MitreData nodes - show CWE ID and name
-  if (label === 'MitreData') {
-    const cweId = props.cwe_id as string || ''
-    const cweName = props.cwe_name as string || ''
-    if (cweId && cweName) {
-      // Truncate long CWE names
-      const truncatedName = cweName.length > 30 ? cweName.substring(0, 30) + '...' : cweName
-      return `${cweId}\n${truncatedName}`
-    }
-    if (cweId) {
-      return cweId
-    }
-  }
-
-  // Special handling for Capec nodes - show CAPEC ID and name
-  if (label === 'Capec') {
-    const capecId = props.capec_id as string || ''
-    const capecName = props.name as string || ''
-    const severity = props.severity as string || ''
-    if (capecId && capecName) {
-      // Truncate long CAPEC names
-      const truncatedName = capecName.length > 25 ? capecName.substring(0, 25) + '...' : capecName
-      if (severity) {
-        return `${capecId}\n${truncatedName}\n[${severity}]`
-      }
-      return `${capecId}\n${truncatedName}`
-    }
-    if (capecId) {
-      return capecId
-    }
-  }
-
-  // Special handling for BaseURL nodes - show scheme + host + port (if non-standard)
-  if (label === 'BaseURL') {
-    const url = props.url as string || ''
-    if (url) {
-      try {
-        const urlObj = new URL(url)
-        // urlObj.host already includes port if non-standard (e.g., "example.com:8080")
-        // Default ports (80 for http, 443 for https) are not included by URL API
-        const scheme = urlObj.protocol.replace(':', '') // "https" or "http"
-        return `${scheme}://${urlObj.host}`
-      } catch {
-        return url
-      }
-    }
-  }
-
-  // Special handling for Endpoint nodes - show method and path
-  if (label === 'Endpoint') {
-    const method = props.method as string || ''
-    const path = props.path as string || ''
-    if (method && path) {
-      return `${method} ${path}`
-    }
-    if (path) {
-      return path
-    }
-  }
-
-  // Special handling for Parameter nodes - show name and position
-  if (label === 'Parameter') {
-    const paramName = props.name as string || ''
-    const position = props.position as string || ''
-    if (paramName && position) {
-      return `${paramName} (${position})`
-    }
-    if (paramName) {
-      return paramName
-    }
-  }
-
-  // Special handling for ExploitGvm nodes - show attack type and target
-  if (label === 'ExploitGvm') {
-    const targetIp = props.target_ip as string || ''
-    const cves = props.cve_ids as string[] || []
-    return `GVM EXPLOIT\n${cves[0] || ''}\n${targetIp}`
-  }
-
-  // Special handling for AttackChain nodes - show title and status
-  if (label === 'AttackChain') {
-    const title = props.title as string || ''
-    const status = props.status as string || ''
-    const truncatedTitle = title.length > 30 ? title.substring(0, 30) + '...' : title
-    if (truncatedTitle && status) {
-      return `Step 0\nChain\n${truncatedTitle}\n[${status}]`
-    }
-    return `Step 0\n${truncatedTitle || 'Attack Chain'}`
-  }
-
-  // Special handling for ChainStep nodes - show iteration, tool, and success
-  if (label === 'ChainStep') {
-    const iteration = props.iteration as number
-    const toolName = props.tool_name as string || ''
-    const success = props.success as boolean
-    const failTag = success === false ? '\n[FAIL]' : ''
-    if (toolName) {
-      return `Step ${iteration ?? '?'}\n${toolName}${failTag}`
-    }
-    return `Step ${iteration ?? '?'}`
-  }
-
-  // Special handling for ChainFinding nodes - show step, finding type and severity
-  if (label === 'ChainFinding') {
-    const iteration = props.iteration as number
-    const findingType = props.finding_type as string || ''
-    const severity = props.severity as string || ''
-    const title = props.title as string || ''
-    const truncatedTitle = title.length > 30 ? title.substring(0, 30) + '...' : title
-    const stepPrefix = iteration != null ? `Step ${iteration}\n` : ''
-    if (truncatedTitle) {
-      return `${stepPrefix}${truncatedTitle}\n[${severity.toUpperCase()}]`
-    }
-    return `${stepPrefix}${findingType}\n[${severity.toUpperCase()}]`
-  }
-
-  // Special handling for ChainDecision nodes - show step, decision type and direction
-  if (label === 'ChainDecision') {
-    const iteration = props.iteration as number
-    const decisionType = props.decision_type as string || ''
-    const fromState = props.from_state as string || ''
-    const toState = props.to_state as string || ''
-    const stepPrefix = iteration != null ? `Step ${iteration}\n` : ''
-    if (fromState && toState) {
-      return `${stepPrefix}${decisionType}\n${fromState} → ${toState}`
-    }
-    return `${stepPrefix}${decisionType || 'Decision'}`
-  }
-
-  // Special handling for ChainFailure nodes - show step, failure type and tool
-  if (label === 'ChainFailure') {
-    const iteration = props.iteration as number
-    const failureType = props.failure_type as string || ''
-    const toolName = props.tool_name as string || ''
-    const stepPrefix = iteration != null ? `Step ${iteration}\n` : ''
-    if (toolName) {
-      return `${stepPrefix}${failureType}\n${toolName}`
-    }
-    return `${stepPrefix}${failureType || 'Failure'}`
-  }
-
-  // Special handling for Vulnerability nodes - show name and severity
-  if (label === 'Vulnerability') {
-    const vulnName = props.name as string || props.template_id as string || ''
-    const severity = props.severity as string || ''
-    if (vulnName && severity) {
-      const truncatedName = vulnName.length > 30 ? vulnName.substring(0, 30) + '...' : vulnName
-      return `${truncatedName}\n[${severity.toUpperCase()}]`
-    }
-    if (vulnName) {
-      return vulnName
-    }
-  }
-
-  return (
-    (props.name as string) ||
-    (props.address as string) ||
-    (props.domain as string) ||
-    (props.subdomain as string) ||
-    (props.ip as string) ||
-    (props.host as string) ||
-    (props.url as string) ||
-    (props.value as string) ||
-    (props.title as string) ||
-    label ||
-    'Unknown'
-  )
-}
-
-function serializeProperties(props: Record<string, unknown>): Record<string, unknown> {
-  const serialized: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(props)) {
-    if (value && typeof value === 'object' && 'low' in value && 'high' in value) {
-      serialized[key] = (value as { low: number; high: number }).low
-    } else if (Array.isArray(value)) {
-      serialized[key] = value.map(v =>
-        v && typeof v === 'object' && 'low' in v ? (v as { low: number }).low : v
-      )
-    } else {
-      serialized[key] = value
-    }
-  }
-  return serialized
-}
+// getNodeName and serializeProperties are now in ./format.ts

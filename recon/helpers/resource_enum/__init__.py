@@ -8,6 +8,7 @@ This package contains helper functions for resource enumeration:
 - classification: Parameter and endpoint classification
 - gau_helpers: GAU passive URL discovery from web archives
 - kiterunner_helpers: Kiterunner API endpoint bruteforcing
+- openapi_helpers: OpenAPI declarations merged into by_base_url
 - katana_helpers: Katana active web crawling
 - endpoint_helpers: Endpoint organization and structuring
 """
@@ -46,11 +47,64 @@ from .kiterunner_helpers import (
     detect_kiterunner_methods,
 )
 
+# OpenAPI helpers
+from .openapi_helpers import build_openapi_inventory, merge_openapi_into_by_base_url
+
 # Katana helpers
 from .katana_helpers import (
     run_katana_crawler,
     fetch_forms_from_urls,
     pull_katana_docker_image,
+)
+
+# Hakrawler helpers
+from .hakrawler_helpers import (
+    hakrawler_job_budget,
+    run_hakrawler_crawler,
+    pull_hakrawler_docker_image,
+    merge_hakrawler_into_by_base_url,
+)
+
+# jsluice helpers
+from .jsluice_helpers import (
+    DEFAULT_JSLUICE_EXCLUDE_PATTERNS,
+    filter_jsluice_url,
+    run_jsluice_analysis,
+    merge_jsluice_into_by_base_url,
+    verify_jsluice_urls,
+)
+
+# ZAP Ajax Spider helpers
+from .zap_ajax_spider_helpers import (
+    pull_zap_ajax_docker_image,
+    run_zap_ajax_spider,
+    merge_zap_ajax_into_by_base_url,
+    parse_zap_ajax_header_lines,
+    mask_zap_ajax_header_line,
+    build_zap_ajax_automation_plan,
+    parse_zap_ajax_export_urls,
+    filter_zap_ajax_urls,
+)
+
+# FFuf helpers
+from .ffuf_helpers import (
+    run_ffuf_discovery,
+    pull_ffuf_binary_check,
+    merge_ffuf_into_by_base_url,
+    select_base_paths,
+)
+
+# Arjun helpers
+from .arjun_helpers import (
+    arjun_binary_check,
+    run_arjun_discovery,
+    merge_arjun_into_by_base_url,
+)
+
+# ParamSpider helpers
+from .paramspider_helpers import (
+    run_paramspider_discovery,
+    merge_paramspider_into_by_base_url,
 )
 
 # Endpoint organization
@@ -81,10 +135,45 @@ __all__ = [
     "run_kiterunner_discovery",
     "merge_kiterunner_into_by_base_url",
     "detect_kiterunner_methods",
+    # OpenAPI
+    "build_openapi_inventory",
+    "merge_openapi_into_by_base_url",
     # Katana
     "run_katana_crawler",
     "fetch_forms_from_urls",
     "pull_katana_docker_image",
+    # Hakrawler
+    "hakrawler_job_budget",
+    "run_hakrawler_crawler",
+    "pull_hakrawler_docker_image",
+    "merge_hakrawler_into_by_base_url",
+    # jsluice
+    "DEFAULT_JSLUICE_EXCLUDE_PATTERNS",
+    "filter_jsluice_url",
+    "run_jsluice_analysis",
+    "merge_jsluice_into_by_base_url",
+    "verify_jsluice_urls",
+    # ZAP Ajax Spider
+    "pull_zap_ajax_docker_image",
+    "run_zap_ajax_spider",
+    "merge_zap_ajax_into_by_base_url",
+    "parse_zap_ajax_header_lines",
+    "mask_zap_ajax_header_line",
+    "build_zap_ajax_automation_plan",
+    "parse_zap_ajax_export_urls",
+    "filter_zap_ajax_urls",
+    # FFuf
+    "run_ffuf_discovery",
+    "pull_ffuf_binary_check",
+    "merge_ffuf_into_by_base_url",
+    "select_base_paths",
+    # Arjun
+    "arjun_binary_check",
+    "run_arjun_discovery",
+    "merge_arjun_into_by_base_url",
+    # ParamSpider
+    "run_paramspider_discovery",
+    "merge_paramspider_into_by_base_url",
     # Endpoint organization
     "organize_endpoints",
 ]

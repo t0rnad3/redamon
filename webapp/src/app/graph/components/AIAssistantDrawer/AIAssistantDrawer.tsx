@@ -1,147 +1,83 @@
 /**
  * AI Assistant Drawer - WebSocket Version
  *
- * Real-time bidirectional communication with the agent using WebSocket.
- * Features streaming thoughts, tool executions, and beautiful timeline UI.
- * Single scrollable chat with all messages, thinking, and tool executions inline.
+ * Thin orchestrator: wires hooks together and renders sub-components.
+ * All state logic lives in hooks/; all JSX sections live in sub-components.
  */
 
 'use client'
 
-import React, { useState, useRef, useEffect, useCallback, KeyboardEvent } from 'react'
-import { Send, Bot, User, Loader2, AlertCircle, Sparkles, Plus, Shield, ShieldAlert, Target, Zap, HelpCircle, WifiOff, Wifi, Square, Play, Download, Wrench, History, ChevronDown, EyeOff, Eye } from 'lucide-react'
-import { StealthIcon } from '@/components/icons/StealthIcon'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
-import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism'
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react'
+import dynamic from 'next/dynamic'
+import { useQueryClient } from '@tanstack/react-query'
+import type { ActiveSkill } from './hooks/useSendHandlers'
 import styles from './AIAssistantDrawer.module.css'
+
+// Hooks
+import { useChatState } from './hooks/useChatState'
+import { useInteractionState } from './hooks/useInteractionState'
+import { useScrollBehavior } from './hooks/useScrollBehavior'
+import { useAttackSkillData } from './hooks/useAttackSkillData'
+import { useApiKeyModal, API_KEY_INFO } from './hooks/useApiKeyModal'
+import { useModelPicker } from './hooks/useModelPicker'
+import { useSettingsModal } from './hooks/useSettingsModal'
+import { useWebSocketHandler } from './hooks/useWebSocketHandler'
+import { useConversationRestoration } from './hooks/useConversationRestoration'
+import { useSessionChangeReset } from './hooks/useSessionChangeReset'
+import { clearProjectSession } from './sessionMemory'
+import { useSendHandlers } from './hooks/useSendHandlers'
+import { useDownloadMarkdown } from './hooks/useDownloadMarkdown'
+import { usePendingNodeQuery } from './hooks/usePendingNodeQuery'
+
+// External hooks
 import { useAgentWebSocket } from '@/hooks/useAgentWebSocket'
-import {
-  MessageType,
-  ConnectionStatus,
-  type ServerMessage,
-  type ApprovalRequestPayload,
-  type QuestionRequestPayload,
-  type TodoItem
-} from '@/lib/websocket-types'
-import { AgentTimeline } from './AgentTimeline'
-import { TodoListWidget } from './TodoListWidget'
-import { ConversationHistory } from './ConversationHistory'
-import { useConversations } from '@/hooks/useConversations'
+import { useAgentHealth } from '@/hooks/useAgentHealth'
+import { invalidateAgentSessions } from '@/hooks/useActiveSessions'
+import { ConnectionStatus, type ConnectedPayload } from '@/lib/websocket-types'
+import { useOptionalAuth } from '@/providers/AuthProvider'
+import { useOptionalProject } from '@/providers/ProjectProvider'
+import { loopDisplay, stampLoopStatus, type LoopStatusView } from './hooks/loopStatus'
+import { useRateLimitWait } from './hooks/rateLimitWait'
+import { SANDBOX_RETRY_NOT_SENT, useSandboxStatus } from './hooks/sandboxStatus'
+import { useSandboxUnavailable } from '@/hooks/useSandboxUnavailable'
+import { useConversationHistoryPoll, useConversationPolicy, useConversationRunSync, useConversations, type Conversation } from '@/hooks/useConversations'
+import { useProjectAccess, useRefusal } from '@/hooks/useRefusal'
+import { spendsOwnCredentials } from '@/lib/readOnlyProject'
+import { useNavigatorObstacle } from '@/components/navigator/obstacles'
+import type { ConversationSharingControls } from './ConversationHistory'
+import { ReadOnlyConversationNotice } from './ReadOnlyConversationNotice'
 import { useChatPersistence } from '@/hooks/useChatPersistence'
-import type { Conversation } from '@/hooks/useConversations'
-import { Tooltip } from '@/components/ui/Tooltip/Tooltip'
-import type { ThinkingItem, ToolExecutionItem } from './AgentTimeline'
+import { useToast } from '@/components/ui'
+import { CONVERSATION_FAILURE_TITLE, DECISION_NOT_SENT, agentVulnerabilitiesDeletedText, deleteWarningsText } from './drawerNotices'
 
-type Phase = 'informational' | 'exploitation' | 'post_exploitation'
+// Sub-components
+import { DrawerHeader } from './DrawerHeader'
+import { PhaseIndicatorBar } from './PhaseIndicatorBar'
+import { usePluginChatActions } from '@/components/plugins/usePluginChatActions'
+import { OverrideReviewModal } from '@/components/plugins/review/OverrideReviewModal'
+import { SkillVersionsModal } from '@/components/plugins/review/SkillVersionsModal'
+import { isBuiltinSkill } from '@/lib/plugins/builtinSkills'
+import { ModelPickerModal } from './ModelPickerModal'
+import { ChatArea } from './ChatArea'
+import { ApprovalDialog } from './ApprovalDialog'
+import { QuestionDialog } from './QuestionDialog'
+import { InputArea } from './InputArea'
+import { ApiKeyModal } from './ApiKeyModal'
+import { SkillDataNotice } from './SkillDataNotice'
 
-interface Message {
-  id: string
-  role: 'user' | 'assistant'
-  content: string
-  toolUsed?: string | null
-  toolOutput?: string | null
-  error?: string | null
-  phase?: Phase
-  timestamp: Date
-  isGuidance?: boolean
-  isReport?: boolean
-}
+// Types
+import type { AIAssistantDrawerProps, Message } from './types'
 
-type ChatItem = Message | ThinkingItem | ToolExecutionItem
+// The project form's sections: loaded when a settings window opens.
+const SettingsModal = dynamic(() => import('./SettingsModal').then((m) => m.SettingsModal), { ssr: false })
 
-/** Format prefixed model names for display (e.g. "openrouter/meta-llama/llama-4" → "llama-4 (OR)") */
-function formatModelDisplay(model: string): string {
-  if (model.startsWith('openai_compat/')) {
-    const parts = model.slice('openai_compat/'.length).split('/')
-    return `${parts[parts.length - 1]} (OA-Compat)`
-  }
-  if (model.startsWith('openrouter/')) {
-    const parts = model.slice('openrouter/'.length).split('/')
-    return `${parts[parts.length - 1]} (OR)`
-  }
-  if (model.startsWith('bedrock/')) {
-    const simplified = model.slice('bedrock/'.length).replace(/^[^.]+\./, '').replace(/-\d{8}-v\d+:\d+$/, '')
-    return `${simplified} (Bedrock)`
-  }
-  return model
-}
+// Persisted drawer width (per-user via localStorage)
+const WIDTH_STORAGE_KEY = 'redamon-ai-assistant-drawer-width'
+const DEFAULT_WIDTH_PX = 672
+const MIN_WIDTH_PX = 360
+const MAX_WIDTH_PX = 1400
 
-interface AIAssistantDrawerProps {
-  isOpen: boolean
-  onClose: () => void
-  userId: string
-  projectId: string
-  sessionId: string
-  onResetSession?: () => string
-  onSwitchSession?: (sessionId: string) => void
-  modelName?: string
-  toolPhaseMap?: Record<string, string[]>
-  stealthMode?: boolean
-  onToggleStealth?: (newValue: boolean) => void
-  onRefetchGraph?: () => void
-  isOtherChainsHidden?: boolean
-  onToggleOtherChains?: () => void
-  hasOtherChains?: boolean
-}
-
-const PHASE_CONFIG = {
-  informational: {
-    label: 'Informational',
-    icon: Shield,
-    color: '#059669',
-    bgColor: 'rgba(5, 150, 105, 0.1)',
-  },
-  exploitation: {
-    label: 'Exploitation',
-    icon: Target,
-    color: 'var(--status-warning)',
-    bgColor: 'rgba(245, 158, 11, 0.1)',
-  },
-  post_exploitation: {
-    label: 'Post-Exploitation',
-    icon: Zap,
-    color: 'var(--status-error)',
-    bgColor: 'rgba(239, 68, 68, 0.1)',
-  },
-}
-
-const KNOWN_ATTACK_PATH_CONFIG: Record<string, { label: string; shortLabel: string; color: string; bgColor: string }> = {
-  cve_exploit: {
-    label: 'CVE Exploit',
-    shortLabel: 'CVE',
-    color: 'var(--status-warning)',
-    bgColor: 'rgba(245, 158, 11, 0.15)',
-  },
-  brute_force_credential_guess: {
-    label: 'Brute Force',
-    shortLabel: 'BRUTE',
-    color: 'var(--accent-secondary, #8b5cf6)',
-    bgColor: 'rgba(139, 92, 246, 0.15)',
-  },
-}
-
-/** Derive display config for any attack path type (known or unclassified). */
-function getAttackPathConfig(type: string): { label: string; shortLabel: string; color: string; bgColor: string } {
-  if (KNOWN_ATTACK_PATH_CONFIG[type]) {
-    return KNOWN_ATTACK_PATH_CONFIG[type]
-  }
-  // Unclassified: derive label from the type string
-  // e.g. "sql_injection-unclassified" -> label "Sql Injection", shortLabel "SI"
-  const cleanName = type.replace(/-unclassified$/, '').replace(/_/g, ' ')
-  const words = cleanName.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1))
-  const label = words.join(' ')
-  const shortLabel = words.length === 1
-    ? label.slice(0, 5).toUpperCase()
-    : words.map(w => w[0]).join('').toUpperCase()
-  return {
-    label: `${label} (Unclassified)`,
-    shortLabel,
-    color: 'var(--text-secondary, #6b7280)',
-    bgColor: 'rgba(107, 114, 128, 0.15)',
-  }
-}
+const NO_TICKET_PRIMED = () => {}
 
 export function AIAssistantDrawer({
   isOpen,
@@ -152,6 +88,7 @@ export function AIAssistantDrawer({
   onResetSession,
   onSwitchSession,
   modelName,
+  onModelChange,
   toolPhaseMap,
   stealthMode = false,
   onToggleStealth,
@@ -159,1546 +96,736 @@ export function AIAssistantDrawer({
   isOtherChainsHidden = false,
   onToggleOtherChains,
   hasOtherChains = false,
+  requireToolConfirmation = true,
+  graphViewCypher,
+  onOpenFileSystem,
+  pendingNodeQuery,
+  onPendingNodeQueryConsumed,
+  pendingChatOpen,
+  onPendingChatOpenConsumed,
 }: AIAssistantDrawerProps) {
-  const [chatItems, setChatItems] = useState<ChatItem[]>([])
-  const [inputValue, setInputValue] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
-  const [isStopped, setIsStopped] = useState(false)
-  const [currentPhase, setCurrentPhase] = useState<Phase>('informational')
-  const [attackPathType, setAttackPathType] = useState<string>('cve_exploit')
-  const [iterationCount, setIterationCount] = useState(0)
-  const [awaitingApproval, setAwaitingApproval] = useState(false)
-  const [approvalRequest, setApprovalRequest] = useState<ApprovalRequestPayload | null>(null)
-  const [modificationText, setModificationText] = useState('')
+  // ─── State hooks ─────────────────────────────────────────────────────────────
+  const [activeSkill, setActiveSkill] = useState<ActiveSkill | null>(null)
+  // Agent in the Loop: the live status of this session's run (null otherwise).
+  const [loopStatus, setLoopStatus] = useState<LoopStatusView | null>(null)
+  const [loopStatusSession, setLoopStatusSession] = useState(sessionId)
+  if (loopStatusSession !== sessionId) {
+    setLoopStatusSession(sessionId)
+    setLoopStatus(null)
+  }
+  // Under act-as the run is driven by the impersonated user's own token.
+  const effectiveUserId = useOptionalProject()?.userId ?? null
+  const signedInId = useOptionalAuth()?.user?.id
+  const actingAs = Boolean(effectiveUserId && signedInId && effectiveUserId !== signedInId)
+  const loop = useMemo(() => loopDisplay(loopStatus, { actingAs }), [loopStatus, actingAs])
+  const toast = useToast()
+  const queryClient = useQueryClient()
 
-  // Q&A state
-  const [awaitingQuestion, setAwaitingQuestion] = useState(false)
-  const [questionRequest, setQuestionRequest] = useState<QuestionRequestPayload | null>(null)
-  const [answerText, setAnswerText] = useState('')
-  const [selectedOptions, setSelectedOptions] = useState<string[]>([])
-
-  const [todoList, setTodoList] = useState<TodoItem[]>([])
-
-  // Conversation history state
-  const [showHistory, setShowHistory] = useState(false)
-  const [conversationId, setConversationId] = useState<string | null>(null)
-
-  // Template dropdown state
-  const [openTemplateGroup, setOpenTemplateGroup] = useState<string | null>(null)
-
-  // Conversation hooks
   const {
-    conversations,
-    fetchConversations,
-    createConversation,
-    deleteConversation,
-    loadConversation,
-  } = useConversations(projectId, userId)
+    chatItems, setChatItems, rebuildChatItems, timeline,
+    inputValue, setInputValue,
+    isLoading, setIsLoading,
+    isStopped, setIsStopped,
+    isStopping, setIsStopping,
+    currentPhase, setCurrentPhase,
+    attackPathType, setAttackPathType,
+    iterationCount, setIterationCount,
+    todoList, setTodoList,
+    isRestoringConversation,
+    itemIdCounter,
+    groupedChatItems,
+    history: chatHistory,
+    tokenTotals,
+    resetChatState,
+  } = useChatState({ paused: !isOpen })
+  // A model call waiting for the provider's rate limit, with its countdown.
+  const { setRateLimitWait, rateLimitWord } = useRateLimitWait(isLoading, sessionId)
+  const isLoadingRef = useRef(isLoading)
+  useLayoutEffect(() => { isLoadingRef.current = isLoading }, [isLoading])
 
-  const { saveMessage, updateConversation: updateConvMeta } = useChatPersistence(conversationId)
+  const {
+    awaitingApproval, setAwaitingApproval,
+    approvalRequest, setApprovalRequest,
+    modificationText, setModificationText,
+    awaitingToolConfirmation, setAwaitingToolConfirmation,
+    toolConfirmationRequest, setToolConfirmationRequest,
+    awaitingQuestion, setAwaitingQuestion,
+    questionRequest, setQuestionRequest,
+    answerText, setAnswerText,
+    selectedOptions, setSelectedOptions,
+    isProcessingApproval, awaitingApprovalRef,
+    isProcessingQuestion, awaitingQuestionRef,
+    isProcessingToolConfirmation, awaitingToolConfirmationRef,
+    pendingApprovalToolId, pendingApprovalWaveId, answerUndo,
+    resetInteractionState,
+  } = useInteractionState()
 
-  const messagesEndRef = useRef<HTMLDivElement>(null)
-  const messagesContainerRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLTextAreaElement>(null)
-  const isProcessingApproval = useRef(false)
-  const awaitingApprovalRef = useRef(false)
-  const isProcessingQuestion = useRef(false)
-  const awaitingQuestionRef = useRef(false)
-  const shouldAutoScroll = useRef(true)
-  const itemIdCounter = useRef(0)
+  // The run's Kali sandbox: the "starting" line, and its modal once per run. Retry
+  // goes through resendRunRef, set below once the socket can send.
+  const showSandboxUnavailable = useSandboxUnavailable()
+  const resendRunRef = useRef<(query: string, shown: string) => void>(() => {})
+  const { sandboxWord, onSandboxStatus, noteRunStart } = useSandboxStatus({
+    isLoading,
+    sessionId,
+    projectId,
+    showUnavailable: showSandboxUnavailable,
+    runEnded: () => !isLoadingRef.current && !awaitingApprovalRef.current && !awaitingQuestionRef.current && !awaitingToolConfirmationRef.current,
+    resend: (query, shown) => resendRunRef.current(query, shown),
+  })
 
-  const scrollToBottom = useCallback((force = false) => {
-    if (force || shouldAutoScroll.current) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-    }
-  }, [])
+  const {
+    messagesEndRef, messagesContainerRef,
+    shouldAutoScroll,
+    scrollToBottom, checkIfAtBottom, resetScrollState,
+  } = useScrollBehavior(chatItems)
 
-  // Check if user is at the bottom of the scroll
-  const checkIfAtBottom = useCallback(() => {
-    const container = messagesContainerRef.current
-    if (!container) return true
+  const { skillData, refetch: refetchSkillData, error: skillDataError } = useAttackSkillData(userId, projectId)
 
-    const threshold = 50 // pixels from bottom
-    const isAtBottom =
-      container.scrollHeight - container.scrollTop - container.clientHeight < threshold
+  const {
+    missingApiKeys,
+    apiKeysReadOnly,
+    apiKeyModal,
+    apiKeyValue, setApiKeyValue,
+    apiKeyVisible, setApiKeyVisible,
+    apiKeySaving,
+    openApiKeyModal, closeApiKeyModal, saveApiKey,
+    fetchApiKeyStatus,
+  } = useApiKeyModal(userId)
 
-    shouldAutoScroll.current = isAtBottom
-    return isAtBottom
-  }, [])
+  const {
+    showModelModal, setShowModelModal,
+    modelSearch, setModelSearch,
+    modelsLoading, modelsError,
+    filteredModels,
+    handleSelectModel,
+    modelSearchRef,
+  } = useModelPicker(userId, onModelChange)
 
-  // Auto-scroll only if user is at bottom
-  useEffect(() => {
-    scrollToBottom()
-  }, [chatItems, scrollToBottom])
+  const {
+    showSettingsDropdown, setShowSettingsDropdown,
+    settingsModal, setSettingsModal,
+    projectFormData, updateProjectField,
+    settingsDropdownRef,
+    projectLoadError,
+  } = useSettingsModal(projectId)
 
-  useEffect(() => {
-    if (isOpen && inputRef.current && !awaitingApproval) {
-      setTimeout(() => {
-        inputRef.current?.focus()
-        scrollToBottom(true) // Force scroll to bottom when opening
-      }, 300)
-    }
-  }, [isOpen, awaitingApproval, scrollToBottom])
-
-  // Fetch conversations when history panel opens, auto-refresh every 5s
-  useEffect(() => {
-    if (showHistory && projectId && userId) {
-      fetchConversations()
-      const interval = setInterval(fetchConversations, 5000)
-      return () => clearInterval(interval)
-    }
-  }, [showHistory, projectId, userId, fetchConversations])
-
-  // Reset state when session changes (skip if switching to a loaded conversation)
-  const isRestoringConversation = useRef(false)
-  useEffect(() => {
-    if (isRestoringConversation.current) {
-      isRestoringConversation.current = false
-      return
-    }
-    setChatItems([])
-    setCurrentPhase('informational')
-    setAttackPathType('cve_exploit')
-    setIterationCount(0)
-    setAwaitingApproval(false)
-    setApprovalRequest(null)
-    setAwaitingQuestion(false)
-    setQuestionRequest(null)
-    setAnswerText('')
-    setSelectedOptions([])
-    setTodoList([])
-    setIsStopped(false)
-    setIsLoading(false)
-    awaitingApprovalRef.current = false
-    isProcessingApproval.current = false
-    awaitingQuestionRef.current = false
-    isProcessingQuestion.current = false
-    shouldAutoScroll.current = true // Reset to auto-scroll on new session
-  }, [sessionId])
-
-  // WebSocket message handler
-  const handleWebSocketMessage = useCallback((message: ServerMessage) => {
-    switch (message.type) {
-      case MessageType.CONNECTED:
-        break
-
-      case MessageType.THINKING:
-        // Add thinking item to chat
-        const thinkingItem: ThinkingItem = {
-          type: 'thinking',
-          id: `thinking-${Date.now()}-${itemIdCounter.current++}`,
-          timestamp: new Date(),
-          thought: message.payload.thought || '',
-          reasoning: message.payload.reasoning || '',
-          action: 'thinking',
-          updated_todo_list: todoList,
-        }
-        setChatItems(prev => [...prev, thinkingItem])
-        setIsLoading(true)
-        setIsStopped(false)
-        break
-
-      case MessageType.TOOL_START:
-        // Add tool execution item to chat
-        const toolItem: ToolExecutionItem = {
-          type: 'tool_execution',
-          id: `tool-${Date.now()}-${itemIdCounter.current++}`,
-          timestamp: new Date(),
-          tool_name: message.payload.tool_name,
-          tool_args: message.payload.tool_args,
-          status: 'running',
-          output_chunks: [],
-        }
-        setChatItems(prev => [...prev, toolItem])
-        setIsLoading(true)
-        break
-
-      case MessageType.TOOL_OUTPUT_CHUNK:
-        // Append output chunk to the matching tool execution item (by tool_name)
-        setChatItems(prev => {
-          // Find the tool execution item by tool_name (handles any ordering)
-          const toolIndex = prev.findIndex(
-            item => 'type' in item &&
-                    item.type === 'tool_execution' &&
-                    item.tool_name === message.payload.tool_name &&
-                    item.status === 'running'
-          )
-          if (toolIndex !== -1) {
-            const toolItem = prev[toolIndex] as ToolExecutionItem
-            return [
-              ...prev.slice(0, toolIndex),
-              {
-                ...toolItem,
-                output_chunks: [...toolItem.output_chunks, message.payload.chunk],
-              },
-              ...prev.slice(toolIndex + 1)
-            ]
-          }
-          return prev
-        })
-        break
-
-      case MessageType.TOOL_COMPLETE:
-        // Mark tool as complete and add rich analysis data
-        setChatItems(prev => {
-          // Find the tool execution item (may not be the last item due to message ordering)
-          const toolIndex = prev.findIndex(
-            item => 'type' in item &&
-                    item.type === 'tool_execution' &&
-                    item.tool_name === message.payload.tool_name &&
-                    item.status === 'running'
-          )
-          if (toolIndex !== -1) {
-            const toolItem = prev[toolIndex] as ToolExecutionItem
-            const updatedItem: ToolExecutionItem = {
-              ...toolItem,
-              status: message.payload.success ? 'success' : 'error',
-              final_output: message.payload.output_summary,
-              actionable_findings: message.payload.actionable_findings || [],
-              recommended_next_steps: message.payload.recommended_next_steps || [],
-            }
-            return [
-              ...prev.slice(0, toolIndex),
-              updatedItem,
-              ...prev.slice(toolIndex + 1)
-            ]
-          }
-          return prev
-        })
-        setIsLoading(false)
-        break
-
-      case MessageType.PHASE_UPDATE:
-        setCurrentPhase(message.payload.current_phase as Phase)
-        setIterationCount(message.payload.iteration_count)
-        if (message.payload.attack_path_type) {
-          setAttackPathType(message.payload.attack_path_type)
-        }
-        break
-
-      case MessageType.TODO_UPDATE:
-        setTodoList(message.payload.todo_list)
-        // Update the last thinking item with the new todo list
-        setChatItems(prev => {
-          if (prev.length === 0) return prev
-          const lastItem = prev[prev.length - 1]
-          if ('type' in lastItem && lastItem.type === 'thinking') {
-            return [
-              ...prev.slice(0, -1),
-              { ...lastItem, updated_todo_list: message.payload.todo_list }
-            ]
-          }
-          return prev
-        })
-        break
-
-      case MessageType.APPROVAL_REQUEST:
-        // Ignore duplicate approval requests if we're already awaiting or just processed one
-        if (awaitingApprovalRef.current || isProcessingApproval.current) {
-          console.log('Ignoring duplicate approval request - already processing')
-          break
-        }
-
-        console.log('Received approval request:', message.payload)
-        awaitingApprovalRef.current = true
-        setAwaitingApproval(true)
-        setApprovalRequest(message.payload)
-        setIsLoading(false)
-        break
-
-      case MessageType.QUESTION_REQUEST:
-        // Ignore duplicate question requests if we're already awaiting or just processed one
-        if (awaitingQuestionRef.current || isProcessingQuestion.current) {
-          console.log('Ignoring duplicate question request - already processing')
-          break
-        }
-
-        console.log('Received question request:', message.payload)
-        awaitingQuestionRef.current = true
-        setAwaitingQuestion(true)
-        setQuestionRequest(message.payload)
-        setIsLoading(false)
-        break
-
-      case MessageType.RESPONSE:
-        // Add agent response message
-        const assistantMessage: Message = {
-          id: `assistant-${Date.now()}`,
-          role: 'assistant',
-          content: message.payload.answer,
-          phase: message.payload.phase as Phase,
-          timestamp: new Date(),
-          isReport: message.payload.task_complete === true,
-        }
-        setChatItems(prev => [...prev, assistantMessage])
-        setIsLoading(false)
-        break
-
-      case MessageType.ERROR:
-        const errorMessage: Message = {
-          id: `error-${Date.now()}`,
-          role: 'assistant',
-          content: 'An error occurred while processing your request.',
-          error: message.payload.message,
-          timestamp: new Date(),
-        }
-        setChatItems(prev => [...prev, errorMessage])
-        setIsLoading(false)
-        break
-
-      case MessageType.TASK_COMPLETE:
-        const completeMessage: Message = {
-          id: `complete-${Date.now()}`,
-          role: 'assistant',
-          content: message.payload.message,
-          phase: message.payload.final_phase as Phase,
-          timestamp: new Date(),
-        }
-        setChatItems(prev => [...prev, completeMessage])
-        setIsLoading(false)
-        break
-
-      case MessageType.GUIDANCE_ACK:
-        // Already shown in chat from handleSend
-        break
-
-      case MessageType.STOPPED:
-        setIsLoading(false)
-        setIsStopped(true)
-        break
-    }
-  }, [todoList])
-
-  // Initialize WebSocket
-  const { status, isConnected, reconnectAttempt, sendQuery, sendApproval, sendAnswer, sendGuidance, sendStop, sendResume } = useAgentWebSocket({
-    userId: userId || process.env.NEXT_PUBLIC_USER_ID || 'default_user',
-    projectId: projectId || process.env.NEXT_PUBLIC_PROJECT_ID || 'default_project',
-    sessionId: sessionId || process.env.NEXT_PUBLIC_SESSION_ID || 'default_session',
-    enabled: isOpen,
-    onMessage: handleWebSocketMessage,
-    onError: (error) => {
-      // Only show connection errors once, not for every retry
-      if (error.message === 'Initial connection failed') {
-        const errorMsg: Message = {
-          id: `error-${Date.now()}`,
-          role: 'assistant',
-          content: `Failed to connect to agent. Please check that the backend is running at ${process.env.NEXT_PUBLIC_AGENT_WS_URL || 'ws://localhost:8090/ws/agent'}`,
-          error: error.message,
-          timestamp: new Date(),
-        }
-        setChatItems(prev => [...prev, errorMsg])
+  // Plugin chat-session actions from the gear menu (design §6.7): the review modal (step 6.5)
+  // and the core versions modal (step 6.6). The versions modal opens on the session's skill
+  // (attackPathType), built-in or the person's own, so they land on the right skill.
+  const [reviewChangeSetId, setReviewChangeSetId] = useState<string | null>(null)
+  const [versionsFor, setVersionsFor] = useState<{ projectId: string | null; initialSkill?: string } | null>(null)
+  const { run: runPluginChatAction, modals: pluginChatModals } = usePluginChatActions({
+    onReviewProposal: (changeSetId) => setReviewChangeSetId(changeSetId),
+    onCoreScreen: (screen, context) => {
+      if (screen === 'skill.text.versions') {
+        const sessionSkill = attackPathType.startsWith('user_skill:') || isBuiltinSkill(attackPathType) ? attackPathType : undefined
+        setVersionsFor({ projectId: context.projectId ?? null, initialSkill: sessionSkill })
       }
     },
   })
 
-  const handleSend = useCallback(async () => {
-    const question = inputValue.trim()
-    if (!question || !isConnected || awaitingApproval || awaitingQuestion) return
-
-    // Auto-create conversation on first user message
-    if (!conversationId && projectId && userId && sessionId) {
-      const conv = await createConversation(sessionId)
-      if (conv) {
-        setConversationId(conv.id)
-        // Title will be set by the backend persistence layer
-      }
-    }
-
-    if (isLoading) {
-      // Agent is working → send as guidance
-      const guidanceMessage: Message = {
-        id: `guidance-${Date.now()}`,
-        role: 'user',
-        content: question,
-        isGuidance: true,
-        timestamp: new Date(),
-      }
-      setChatItems(prev => [...prev, guidanceMessage])
-      setInputValue('')
-      sendGuidance(question)
-      saveMessage('guidance', { content: question, isGuidance: true })
-    } else {
-      // Normal query
-      const userMessage: Message = {
-        id: `user-${Date.now()}`,
-        role: 'user',
-        content: question,
-        timestamp: new Date(),
-      }
-      setChatItems(prev => [...prev, userMessage])
-      setInputValue('')
-      setIsLoading(true)
-
-      // Set title from first user message
-      const hasUserMessage = chatItems.some((item: ChatItem) => 'role' in item && item.role === 'user')
-      if (!hasUserMessage) {
-        updateConvMeta({ title: question.substring(0, 100) })
-      }
-
-      try {
-        sendQuery(question)
-      } catch (error) {
-        setIsLoading(false)
-      }
-    }
-  }, [inputValue, isConnected, isLoading, awaitingApproval, awaitingQuestion, sendQuery, sendGuidance, conversationId, projectId, userId, sessionId, createConversation, saveMessage, updateConvMeta, chatItems])
-
-  const handleApproval = useCallback((decision: 'approve' | 'modify' | 'abort') => {
-    // Prevent double submission using ref (immediate check, not async state)
-    if (!awaitingApproval || isProcessingApproval.current || !awaitingApprovalRef.current) {
-      return
-    }
-
-    // Mark as processing immediately
-    isProcessingApproval.current = true
-    awaitingApprovalRef.current = false
-
-    setAwaitingApproval(false)
-    setApprovalRequest(null)
-    setIsLoading(true)
-
-    // Add decision message
-    const decisionMessage: Message = {
-      id: `decision-${Date.now()}`,
-      role: 'user',
-      content: decision === 'approve'
-        ? 'Approved phase transition'
-        : decision === 'modify'
-        ? `Modified: ${modificationText}`
-        : 'Aborted phase transition',
-      timestamp: new Date(),
-    }
-    setChatItems(prev => [...prev, decisionMessage])
-
-    try {
-      sendApproval(decision, decision === 'modify' ? modificationText : undefined)
-      setModificationText('')
-    } catch (error) {
-      setIsLoading(false)
-      awaitingApprovalRef.current = false
-      isProcessingApproval.current = false
-    } finally {
-      // Reset the processing flag after a delay to prevent backend from sending duplicate
-      setTimeout(() => {
-        isProcessingApproval.current = false
-      }, 1000)
-    }
-  }, [modificationText, sendApproval, awaitingApproval])
-
-  const handleAnswer = useCallback(() => {
-    // Prevent double submission using ref (immediate check, not async state)
-    if (!awaitingQuestion || isProcessingQuestion.current || !awaitingQuestionRef.current) {
-      return
-    }
-
-    if (!questionRequest) return
-
-    // Mark as processing immediately
-    isProcessingQuestion.current = true
-    awaitingQuestionRef.current = false
-
-    setAwaitingQuestion(false)
-    setQuestionRequest(null)
-    setIsLoading(true)
-
-    const answer = questionRequest.format === 'text'
-      ? answerText
-      : selectedOptions.join(', ')
-
-    // Add answer message
-    const answerMessage: Message = {
-      id: `answer-${Date.now()}`,
-      role: 'user',
-      content: `Answer: ${answer}`,
-      timestamp: new Date(),
-    }
-    setChatItems(prev => [...prev, answerMessage])
-
-    try {
-      sendAnswer(answer)
-      setAnswerText('')
-      setSelectedOptions([])
-    } catch (error) {
-      setIsLoading(false)
-      awaitingQuestionRef.current = false
-      isProcessingQuestion.current = false
-    } finally {
-      // Reset the processing flag after a delay to prevent backend from sending duplicate
-      setTimeout(() => {
-        isProcessingQuestion.current = false
-      }, 1000)
-    }
-  }, [questionRequest, answerText, selectedOptions, sendAnswer, awaitingQuestion])
-
-  const handleStop = useCallback(() => {
-    sendStop()
-  }, [sendStop])
-
-  const handleResume = useCallback(() => {
-    sendResume()
-    setIsStopped(false)
-    setIsLoading(true)
-  }, [sendResume])
-
-  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault()
-      handleSend()
-    }
-  }
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setInputValue(e.target.value)
-    e.target.style.height = 'auto'
-    e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`
-  }
-
-  const handleDownloadMarkdown = useCallback(() => {
-    if (chatItems.length === 0) return
-
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
-    const lines: string[] = []
-
-    // Header
-    lines.push('# AI Agent Session Report')
-    lines.push('')
-    lines.push(`**Date:** ${new Date().toLocaleString()}  `)
-    lines.push(`**Phase:** ${PHASE_CONFIG[currentPhase].label}  `)
-    if (iterationCount > 0) lines.push(`**Step:** ${iterationCount}  `)
-    if (modelName) lines.push(`**Model:** ${formatModelDisplay(modelName)}  `)
-    lines.push('')
-    lines.push('---')
-    lines.push('')
-
-    // Todo list snapshot
-    if (todoList.length > 0) {
-      lines.push('## Task List')
-      lines.push('')
-      todoList.forEach((item: TodoItem) => {
-        const icon = item.status === 'completed' ? '[x]' : item.status === 'in_progress' ? '[-]' : '[ ]'
-        const desc = item.description || item.content || item.activeForm || 'No description'
-        lines.push(`- ${icon} ${desc}`)
-      })
-      lines.push('')
-      lines.push('---')
-      lines.push('')
-    }
-
-    // Chat timeline
-    lines.push('## Session Timeline')
-    lines.push('')
-
-    chatItems.forEach(item => {
-      if ('role' in item) {
-        // Message
-        const time = item.timestamp.toLocaleTimeString()
-        if (item.role === 'user') {
-          lines.push(`### User  \`${time}\``)
-          if (item.isGuidance) lines.push('> *[Guidance]*')
-        } else {
-          lines.push(`### Assistant  \`${time}\``)
-          if (item.isReport) lines.push('> **[Report]**')
-        }
-        lines.push('')
-        lines.push(item.content)
-        lines.push('')
-        if (item.error) {
-          lines.push(`> **Error:** ${item.error}`)
-          lines.push('')
-        }
-        lines.push('---')
-        lines.push('')
-      } else if (item.type === 'thinking') {
-        const time = item.timestamp.toLocaleTimeString()
-        lines.push(`### Thinking  \`${time}\``)
-        lines.push('')
-        if (item.thought) {
-          lines.push(`> ${item.thought}`)
-          lines.push('')
-        }
-        if (item.reasoning) {
-          lines.push('<details>')
-          lines.push('<summary>Reasoning</summary>')
-          lines.push('')
-          lines.push(item.reasoning)
-          lines.push('')
-          lines.push('</details>')
-          lines.push('')
-        }
-        if (item.updated_todo_list && item.updated_todo_list.length > 0) {
-          lines.push('<details>')
-          lines.push('<summary>Todo List Update</summary>')
-          lines.push('')
-          item.updated_todo_list.forEach(todo => {
-            const icon = todo.status === 'completed' ? '[x]' : todo.status === 'in_progress' ? '[-]' : '[ ]'
-            const desc = todo.description || todo.content || todo.activeForm || ''
-            lines.push(`- ${icon} ${desc}`)
-          })
-          lines.push('')
-          lines.push('</details>')
-          lines.push('')
-        }
-        lines.push('---')
-        lines.push('')
-      } else if (item.type === 'tool_execution') {
-        const time = item.timestamp.toLocaleTimeString()
-        const statusIcon = item.status === 'success' ? 'OK' : item.status === 'error' ? 'FAIL' : 'RUNNING'
-        lines.push(`### Tool: \`${item.tool_name}\`  \`${time}\`  [${statusIcon}]`)
-        lines.push('')
-
-        // Arguments
-        if (item.tool_args && Object.keys(item.tool_args).length > 0) {
-          lines.push('**Arguments**')
-          lines.push('')
-          Object.entries(item.tool_args).forEach(([key, value]) => {
-            lines.push(`- **${key}:** \`${typeof value === 'string' ? value : JSON.stringify(value)}\``)
-          })
-          lines.push('')
-        }
-
-        // Raw Output
-        const rawOutput = item.output_chunks.join('')
-        if (rawOutput) {
-          lines.push('<details>')
-          lines.push('<summary>Raw Output</summary>')
-          lines.push('')
-          lines.push('```')
-          lines.push(rawOutput)
-          lines.push('```')
-          lines.push('')
-          lines.push('</details>')
-          lines.push('')
-        }
-
-        // Analysis
-        if (item.final_output) {
-          lines.push('**Analysis**')
-          lines.push('')
-          lines.push(item.final_output)
-          lines.push('')
-        }
-
-        // Actionable Findings
-        if (item.actionable_findings && item.actionable_findings.length > 0) {
-          lines.push('**Actionable Findings**')
-          lines.push('')
-          item.actionable_findings.forEach(f => lines.push(`- ${f}`))
-          lines.push('')
-        }
-
-        // Recommended Next Steps
-        if (item.recommended_next_steps && item.recommended_next_steps.length > 0) {
-          lines.push('**Recommended Next Steps**')
-          lines.push('')
-          item.recommended_next_steps.forEach(s => lines.push(`- ${s}`))
-          lines.push('')
-        }
-
-        lines.push('---')
-        lines.push('')
-      }
-    })
-
-    // Download
-    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `redamon-session-${timestamp}.md`
-    a.click()
-    URL.revokeObjectURL(url)
-  }, [chatItems, currentPhase, iterationCount, modelName, todoList])
-
-  const handleNewChat = useCallback(() => {
-    // Don't stop the running agent — let it continue in background
-    // and persist messages via the backend persistence layer
-    setChatItems([])
-    setCurrentPhase('informational')
-    setAttackPathType('cve_exploit')
-    setIterationCount(0)
-    setAwaitingApproval(false)
-    setApprovalRequest(null)
-    setAwaitingQuestion(false)
-    setQuestionRequest(null)
-    setAnswerText('')
-    setSelectedOptions([])
-    setTodoList([])
-    setIsStopped(false)
-    setIsLoading(false)
-    awaitingApprovalRef.current = false
-    isProcessingApproval.current = false
-    awaitingQuestionRef.current = false
-    isProcessingQuestion.current = false
-    shouldAutoScroll.current = true
-    setConversationId(null)
-    setShowHistory(false)
-    onResetSession?.()
-  }, [onResetSession])
-
-  // Switch to a different conversation from history
-  const handleSelectConversation = useCallback(async (conv: Conversation) => {
-    const full = await loadConversation(conv.id)
-    if (!full) return
-
-    // Restore chat items from persisted messages
-    let lastTodoList: TodoItem[] = []
-    let lastApprovalRequest: any = null
-    let lastQuestionRequest: any = null
-    // Track whether the agent did actual WORK after the last approval/question.
-    // assistant_message doesn't count (it's the phase transition description that
-    // arrives alongside the approval_request). Only thinking/tool_start indicate
-    // the user already responded and the agent continued.
-    let hasWorkAfterApproval = false
-    let hasWorkAfterQuestion = false
-
-    const restored: ChatItem[] = full.messages.map((msg: { id: string; type: string; data: unknown; createdAt: string }) => {
-      const data = msg.data as any
-
-      // Track agent work after approval/question requests
-      if (msg.type === 'thinking' || msg.type === 'tool_start' || msg.type === 'tool_complete') {
-        if (lastApprovalRequest) hasWorkAfterApproval = true
-        if (lastQuestionRequest) hasWorkAfterQuestion = true
-      }
-
-      if (msg.type === 'user_message' || msg.type === 'assistant_message') {
-        return {
-          id: msg.id,
-          role: msg.type === 'user_message' ? 'user' : 'assistant',
-          content: data.content || '',
-          phase: data.phase,
-          timestamp: new Date(msg.createdAt),
-          isGuidance: data.isGuidance || false,
-          isReport: data.isReport || data.task_complete || false,
-          error: data.error || null,
-        } as Message
-      } else if (msg.type === 'thinking') {
-        return {
-          type: 'thinking',
-          id: msg.id,
-          timestamp: new Date(msg.createdAt),
-          thought: data.thought || '',
-          reasoning: data.reasoning || '',
-          action: 'thinking',
-          updated_todo_list: [],
-        } as ThinkingItem
-      } else if (msg.type === 'tool_start') {
-        // Skip tool_start — full data is in tool_complete
-        return null
-      } else if (msg.type === 'tool_complete') {
-        // Reconstruct full ToolExecutionItem with raw output and tool_args
-        const rawOutput = data.raw_output || ''
-        return {
-          type: 'tool_execution',
-          id: msg.id,
-          timestamp: new Date(msg.createdAt),
-          tool_name: data.tool_name || '',
-          tool_args: data.tool_args || {},
-          status: data.success ? 'success' : 'error',
-          output_chunks: rawOutput ? [rawOutput] : [],
-          final_output: data.output_summary,
-          actionable_findings: data.actionable_findings || [],
-          recommended_next_steps: data.recommended_next_steps || [],
-        } as ToolExecutionItem
-      } else if (msg.type === 'error') {
-        return {
-          id: msg.id,
-          role: 'assistant',
-          content: 'An error occurred while processing your request.',
-          error: data.message,
-          timestamp: new Date(msg.createdAt),
-        } as Message
-      } else if (msg.type === 'task_complete') {
-        return {
-          id: msg.id,
-          role: 'assistant',
-          content: data.message || '',
-          phase: data.final_phase,
-          timestamp: new Date(msg.createdAt),
-        } as Message
-      } else if (msg.type === 'guidance') {
-        return {
-          id: msg.id,
-          role: 'user',
-          content: data.content || '',
-          isGuidance: true,
-          timestamp: new Date(msg.createdAt),
-        } as Message
-      } else if (msg.type === 'todo_update') {
-        // Track last todo list for state restoration (not a chat item)
-        lastTodoList = data.todo_list || []
-        return null
-      } else if (msg.type === 'phase_update') {
-        // Phase updates are metadata, not chat items
-        return null
-      } else if (msg.type === 'approval_request') {
-        lastApprovalRequest = data
-        hasWorkAfterApproval = false
-        return null
-      } else if (msg.type === 'question_request') {
-        lastQuestionRequest = data
-        hasWorkAfterQuestion = false
-        return null
-      }
-      // Skip unknown types
-      return null
-    }).filter((item): item is ChatItem => item !== null)
-
-    // Apply state
-    setChatItems(restored)
-    setConversationId(conv.id)
-    setCurrentPhase((conv.currentPhase || 'informational') as Phase)
-    setIterationCount(conv.iterationCount || 0)
-    setIsLoading(conv.agentRunning)
-    setIsStopped(false)
-    setTodoList(lastTodoList)
-    shouldAutoScroll.current = true
-    setShowHistory(false)
-
-    // Restore pending approval/question state if not yet acted upon.
-    // The agent is NOT "running" while waiting — it finishes its task and waits
-    // for the user to respond. So we check for agent work, not agentRunning.
-    if (lastApprovalRequest && !hasWorkAfterApproval) {
-      setAwaitingApproval(true)
-      setApprovalRequest(lastApprovalRequest)
-      awaitingApprovalRef.current = true
-    } else {
-      setAwaitingApproval(false)
-      setApprovalRequest(null)
-    }
-    if (lastQuestionRequest && !hasWorkAfterQuestion) {
-      setAwaitingQuestion(true)
-      setQuestionRequest(lastQuestionRequest)
-      awaitingQuestionRef.current = true
-    } else {
-      setAwaitingQuestion(false)
-      setQuestionRequest(null)
-    }
-
-    // Switch WebSocket session — flag to prevent the sessionId useEffect from clearing state
-    isRestoringConversation.current = true
-    onSwitchSession?.(conv.sessionId)
-  }, [loadConversation, onSwitchSession])
-
-  const handleHistoryNewChat = () => {
-    setShowHistory(false)
-    handleNewChat()
-  }
-
-  const handleDeleteConversation = useCallback(async (id: string) => {
-    await deleteConversation(id)
-    onRefetchGraph?.()
-    // If we just deleted the active conversation, reset to a clean state
-    if (id === conversationId) {
-      handleNewChat()
-    }
-  }, [deleteConversation, onRefetchGraph, conversationId, handleNewChat])
-
-  const PhaseIcon = PHASE_CONFIG[currentPhase].icon
-
-  // Connection status indicator with color
-  const getConnectionStatusColor = () => {
-    return status === ConnectionStatus.CONNECTED ? '#10b981' : '#ef4444' // green : red
-  }
-
-  const getConnectionStatusIcon = () => {
-    const color = getConnectionStatusColor()
-    if (status === ConnectionStatus.CONNECTED) {
-      return <Wifi size={12} className={styles.connectionIcon} style={{ color }} />
-    } else if (status === ConnectionStatus.RECONNECTING) {
-      return <Loader2 size={12} className={`${styles.connectionIcon} ${styles.spinner}`} style={{ color }} />
-    } else {
-      return <WifiOff size={12} className={styles.connectionIcon} style={{ color }} />
-    }
-  }
-
-  const getConnectionStatusText = () => {
-    switch (status) {
-      case ConnectionStatus.CONNECTING:
-        return 'Connecting...'
-      case ConnectionStatus.CONNECTED:
-        return 'Connected'
-      case ConnectionStatus.RECONNECTING:
-        return `Reconnecting... (${reconnectAttempt}/5)`
-      case ConnectionStatus.FAILED:
-        return 'Connection failed'
-      case ConnectionStatus.DISCONNECTED:
-        return 'Disconnected'
-    }
-  }
-
-  // Group timeline items by their sequence (between messages)
-  const groupedChatItems: Array<{ type: 'message' | 'timeline', content: Message | Array<ThinkingItem | ToolExecutionItem> }> = []
-
-  let currentTimelineGroup: Array<ThinkingItem | ToolExecutionItem> = []
-
-  chatItems.forEach((item) => {
-    if ('role' in item) {
-      // It's a message - push any accumulated timeline items first
-      if (currentTimelineGroup.length > 0) {
-        groupedChatItems.push({ type: 'timeline', content: currentTimelineGroup })
-        currentTimelineGroup = []
-      }
-      // Then push the message
-      groupedChatItems.push({ type: 'message', content: item })
-    } else if ('type' in item && (item.type === 'thinking' || item.type === 'tool_execution')) {
-      // It's a timeline item - add to current group
-      currentTimelineGroup.push(item)
-    }
+  // ─── Conversation persistence ─────────────────────────────────────────────
+  const {
+    conversations,
+    loading: conversationsLoading,
+    error: conversationsError,
+    fetchConversations,
+    createConversation,
+    deleteConversation,
+    loadConversation,
+    shareConversation,
+  } = useConversations(projectId, userId, {
+    // The list is polled while the history is open: its failure is shown there, not toasted every 5s.
+    onError: (action, err) => {
+      if (action !== 'list') toast.error(err.message, CONVERSATION_FAILURE_TITLE[action])
+    },
+    onDeleteWarnings: (warnings) => toast.warning(deleteWarningsText(warnings), 'Session deleted with warnings'),
+    onAgentVulnerabilitiesDeleted: (result) => toast.success(agentVulnerabilitiesDeletedText(result), 'Session deleted'),
   })
 
-  // Push any remaining timeline items
-  if (currentTimelineGroup.length > 0) {
-    groupedChatItems.push({ type: 'timeline', content: currentTimelineGroup })
-  }
+  // ─── handleNewChat (cross-cutting - touches state from multiple hooks) ─────
+  // Defined before useConversationRestoration via a stable ref pattern
+  const handleNewChatRef = useRef<() => void>(() => {})
+  const updateConvMetaRef = useRef<(updates: Record<string, unknown>, conversationId?: string) => Promise<void>>(async () => {})
+  // The socket's primeTicket, set once the socket hook below has run.
+  const primeTicketRef = useRef<(sessionId: string) => () => void>(() => NO_TICKET_PRIMED)
+  const isOpenRef = useRef(isOpen)
+  useLayoutEffect(() => { isOpenRef.current = isOpen }, [isOpen])
+  // Whether this project's tickets spend only the person's own credentials; set once the access is read below.
+  const ownCredentialsRef = useRef(false)
 
-  const renderMessage = (item: Message) => {
-    return (
-      <div
-        key={item.id}
-        className={`${styles.message} ${
-          item.role === 'user' ? styles.messageUser : styles.messageAssistant
-        } ${item.isGuidance ? styles.messageGuidance : ''}`}
-      >
-        <div className={styles.messageIcon}>
-          {item.role === 'user' ? <User size={14} /> : <Bot size={14} />}
-        </div>
-        <div className={styles.messageContent}>
-          {item.isGuidance && (
-            <span className={styles.guidanceBadge}>Guidance</span>
-          )}
-          {item.isReport && (
-            <div className={styles.reportHeader}>
-              <span className={styles.reportBadge}>Report</span>
-            </div>
-          )}
-          <div
-            className={styles.messageText}
-            {...(item.isReport ? { 'data-report-content': true } : {})}
-          >
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              components={{
-                code({ className, children, ...props }: any) {
-                  const match = /language-(\w+)/.exec(className || '')
-                  const language = match ? match[1] : ''
-                  const isInline = !className
+  // ─── Conversation restoration ──────────────────────────────────────────────
+  const {
+    conversationId, setConversationId,
+    showHistory, setShowHistory,
+    handleSelectConversation,
+    resyncActiveConversation,
+    handleHistoryNewChat,
+    handleDeleteConversation,
+    restoreForProject,
+    cancelRestore,
+    cancelPendingRestore,
+    readOnlyView,
+    clearReadOnlyView,
+  } = useConversationRestoration({
+    loadConversation,
+    deleteConversation,
+    fetchConversations,
+    onSwitchSession,
+    // A restore mints the socket's ticket ahead only when that session's socket will open (R#2): the
+    // drawer is open, or the run keeps it open while closed. Another person's session opens read-only
+    // on a fresh session of the viewer's own, so no ticket is minted for it. A mint has effects even
+    // when the click is overtaken and its ticket dropped (the ticket, the sandbox warm-up, and for a
+    // collaborator a `credits.used` row on the owner's project): it is made ahead only on the person's
+    // own credentials, otherwise when the socket connects.
+    primeTicket: useCallback((conv: Conversation) => (
+      conv.access?.readOnly === true || !(isOpenRef.current || conv.agentRunning) || !ownCredentialsRef.current
+        ? NO_TICKET_PRIMED
+        : primeTicketRef.current(conv.sessionId)
+    ), []),
+    onRefetchGraph,
+    projectId,
+    userId,
+    setChatItems,
+    rebuildChatItems,
+    setCurrentPhase,
+    setAttackPathType,
+    setIterationCount,
+    setIsLoading,
+    setIsStopped,
+    setIsStopping,
+    setTodoList,
+    isRestoringConversation,
+    shouldAutoScroll,
+    setAwaitingApproval,
+    setApprovalRequest,
+    setAwaitingQuestion,
+    setQuestionRequest,
+    setAwaitingToolConfirmation,
+    setToolConfirmationRequest,
+    awaitingApprovalRef,
+    awaitingQuestionRef,
+    awaitingToolConfirmationRef,
+    pendingApprovalToolId,
+    pendingApprovalWaveId,
+    setActiveSkill,
+    updateConvMeta: useCallback(
+      (updates: Record<string, unknown>, conversationId?: string) => updateConvMetaRef.current(updates, conversationId),
+      [],
+    ),
+    handleNewChat: useCallback(() => handleNewChatRef.current(), []),
+    notifyError: useCallback((message: string) => toast.error(message), [toast]),
+    pendingChatOpen,
+    onPendingChatOpenConsumed,
+  })
 
-                  return !isInline && language ? (
-                    <SyntaxHighlighter
-                      style={vscDarkPlus as any}
-                      language={language}
-                      PreTag="div"
-                    >
-                      {String(children).replace(/\n$/, '')}
-                    </SyntaxHighlighter>
-                  ) : (
-                    <code className={className} {...props}>
-                      {children}
-                    </code>
-                  )
-                }
-              }}
-            >
-              {item.content}
-            </ReactMarkdown>
-          </div>
+  // The history panel's list is read while it is on screen in an open drawer: a closed drawer keeps
+  // `showHistory` but reads nothing (CONV-1), nor does a hidden tab.
+  useConversationHistoryPoll(projectId && userId ? projectId : null, showHistory && isOpen)
 
-          {item.error && (
-            <div className={styles.errorBadge}>
-              <AlertCircle size={12} />
-              <span>{item.error}</span>
-            </div>
-          )}
-        </div>
-      </div>
-    )
-  }
+  const { saveMessage, updateConversation: updateConvMeta } = useChatPersistence(conversationId, projectId)
 
+  // Keep ref up-to-date for useConversationRestoration
+  useEffect(() => { updateConvMetaRef.current = updateConvMeta }, [updateConvMeta])
+
+  // Now that we have setConversationId and setShowHistory, define handleNewChat
+  const handleNewChat = useCallback(() => {
+    cancelRestore()
+    resetChatState()
+    resetInteractionState()
+    resetScrollState()
+    clearReadOnlyView()
+    setConversationId(null)
+    setShowHistory(false)
+    setActiveSkill(null)
+    // Explicit "new chat": forget this project's saved session so a later
+    // switch back starts fresh rather than reopening the abandoned chat.
+    clearProjectSession(projectId)
+    onResetSession?.()
+  }, [cancelRestore, resetChatState, resetInteractionState, resetScrollState, clearReadOnlyView, setConversationId, setShowHistory, setActiveSkill, onResetSession, projectId])
+
+  // ─── Conversation sharing (step 5.8): write sharing in force only ─────────
+  const sessionUser = useOptionalAuth()?.user
+  const sharingState = sessionUser?.sharing
+  const conversationSharing = sharingState?.enabled === true && sharingState.maxLevel === 'write'
+  const shareRefusal = useRefusal('agent:conversations_share', projectId || null)
+  const myAccess = useProjectAccess(projectId || null)
+  const ownCredentials = spendsOwnCredentials(myAccess, sessionUser?.flags?.sharing)
+  useLayoutEffect(() => { ownCredentialsRef.current = ownCredentials }, [ownCredentials])
+  const { managersSeeAll, setManagersSeeAll } = useConversationPolicy(projectId, conversationSharing && showHistory, (err) =>
+    toast.error(err.message, 'Could not change who reads the sessions'))
+  const historySharing = useMemo<ConversationSharingControls | null>(() => {
+    if (!conversationSharing) return null
+    return {
+      canShare: shareRefusal === null,
+      onShare: (id, shared) => { void shareConversation(id, shared) },
+      policy: managersSeeAll === null ? null : {
+        managersSeeAll,
+        editable: myAccess?.level === 'owner',
+        onChange: (value) => { void setManagersSeeAll(value) },
+      },
+    }
+  }, [conversationSharing, managersSeeAll, setManagersSeeAll, shareRefusal, shareConversation, myAccess?.level])
+
+  // Keep ref up-to-date
+  useEffect(() => { handleNewChatRef.current = handleNewChat }, [handleNewChat])
+
+  // ─── WebSocket ────────────────────────────────────────────────────────────
+  const { handleWebSocketMessage } = useWebSocketHandler({
+    setChatItems, timeline, setIsLoading, setIsStopped, setIsStopping,
+    setCurrentPhase, setIterationCount, setAttackPathType, setTodoList,
+    todoList, itemIdCounter,
+    setAwaitingApproval, setApprovalRequest,
+    setAwaitingQuestion, setQuestionRequest,
+    setAwaitingToolConfirmation, setToolConfirmationRequest,
+    awaitingApprovalRef, isProcessingApproval,
+    awaitingQuestionRef, isProcessingQuestion,
+    awaitingToolConfirmationRef, isProcessingToolConfirmation,
+    pendingApprovalToolId, pendingApprovalWaveId, answerUndo, setAnswerText, setSelectedOptions,
+    onGraphMutation: onRefetchGraph,
+    onShellSessionsMayChange: useCallback(() => { void invalidateAgentSessions(queryClient) }, [queryClient]),
+    setLoopStatus,
+    setRateLimitWait,
+    onSandboxStatus,
+    sessionId,
+  })
+
+  const {
+    status, isConnected, reconnectAttempt,
+    error: socketError, lastClose, url: socketUrl,
+    sendQuery, sendGuidance, sendApproval, sendToolConfirmation,
+    sendFireteamMemberConfirmation,
+    sendAnswer, sendSkillInject, sendStop, sendResume, sendToolStop,
+    primeTicket,
+  } = useAgentWebSocket({
+    userId,
+    projectId,
+    sessionId,
+    graphViewCypher,
+    // A run keeps the socket open with the drawer closed: closing it dropped
+    // every event of the run until the drawer reopened.
+    enabled: isOpen || isLoading,
+    runActive: isLoading,
+    onMessage: handleWebSocketMessage,
+    // On every (re)connect, reconcile with the server: re-read the timeline
+    // (the backend flushed its persist queue first) whenever a run is or was
+    // believed to be going, and take the spinner state from the server's live
+    // agent_running instead of trusting events that may have been lost.
+    onConnect: useCallback((payload: ConnectedPayload) => {
+      setLoopStatus(stampLoopStatus(payload?.loop_state, Date.now()))
+      resyncActiveConversation(sessionId, {
+        agentRunning: payload?.agent_running,
+        clientRunning: isLoadingRef.current,
+        isRunActive: () => isLoadingRef.current,
+      })
+    }, [resyncActiveConversation, sessionId]),
+  })
+
+  useLayoutEffect(() => { primeTicketRef.current = primeTicket }, [primeTicket])
+
+  // What the socket says of this session's run (a start, an end, a phase, a reconnect's answer) is
+  // written into the conversation queries: the toolbar's badge does not wait for its poll.
+  useConversationRunSync(projectId, sessionId, { running: isLoading, currentPhase, iterationCount })
+
+  // The agent's own health answer (container down vs. refusing) once the socket gave up.
+  const agentHealth = useAgentHealth({ enabled: status === ConnectionStatus.FAILED })
+
+  // Every query and every resume starts a run: the sandbox modal shows once per run.
+  const sendQueryForRun = useCallback((question: string, shown?: string) => {
+    noteRunStart(question, shown)
+    sendQuery(question)
+  }, [noteRunStart, sendQuery])
+  const sendResumeForRun = useCallback(() => {
+    noteRunStart()
+    sendResume()
+  }, [noteRunStart, sendResume])
+
+  // ─── Send handlers ────────────────────────────────────────────────────────
+  const {
+    inputRef,
+    handleSend,
+    sendNodeContextQuery,
+    handleApproval,
+    handleTimelineToolConfirmation,
+    handleAnswer,
+    handleStop,
+    handleResume,
+    handleToolStop,
+    handleKeyDown,
+    handleInputChange,
+    activateSkill,
+    userResizedRef,
+  } = useSendHandlers({
+    inputValue, setInputValue,
+    isLoading, setIsLoading, setIsStopped, setIsStopping,
+    setChatItems, chatItems,
+    activeSkill, setActiveSkill,
+    awaitingApproval, setAwaitingApproval, approvalRequest, setApprovalRequest, modificationText, setModificationText,
+    awaitingQuestion, setAwaitingQuestion, questionRequest, setQuestionRequest,
+    answerText, setAnswerText, selectedOptions, setSelectedOptions,
+    awaitingToolConfirmation, setAwaitingToolConfirmation, toolConfirmationRequest, setToolConfirmationRequest,
+    isProcessingApproval, awaitingApprovalRef,
+    isProcessingQuestion, awaitingQuestionRef,
+    isProcessingToolConfirmation, awaitingToolConfirmationRef,
+    pendingApprovalToolId, pendingApprovalWaveId, answerUndo,
+    sendQuery: sendQueryForRun, sendGuidance, sendSkillInject, sendApproval, sendToolConfirmation,
+    sendFireteamMemberConfirmation, sendAnswer, sendStop, sendResume: sendResumeForRun, sendToolStop,
+    conversationId, setConversationId, projectId, userId, sessionId,
+    createConversation, saveMessage, updateConvMeta, cancelPendingRestore,
+  })
+
+  // A decision made while the socket is down would be shown as sent and never
+  // reach the agent; the pending request stays open until the connection is back.
+  const isConnectedRef = useRef(isConnected)
+  useLayoutEffect(() => { isConnectedRef.current = isConnected }, [isConnected])
+  const guardedApproval = useCallback((decision: 'approve' | 'modify' | 'abort') => {
+    if (!isConnectedRef.current) { toast.error(DECISION_NOT_SENT, 'Not connected'); return }
+    handleApproval(decision)
+  }, [handleApproval, toast])
+  const guardedAnswer = useCallback(() => {
+    if (!isConnectedRef.current) { toast.error(DECISION_NOT_SENT, 'Not connected'); return }
+    handleAnswer()
+  }, [handleAnswer, toast])
+  const guardedToolConfirmation = useCallback((itemId: string, decision: 'approve' | 'reject') => {
+    if (!isConnectedRef.current) { toast.error(DECISION_NOT_SENT, 'Not connected'); return }
+    handleTimelineToolConfirmation(itemId, decision)
+  }, [handleTimelineToolConfirmation, toast])
+
+  // Retry from the sandbox modal: the run's query again, as a new run, under the
+  // text the chat showed when the run started (a chat skill's context is sent, not shown).
+  useEffect(() => {
+    resendRunRef.current = (query: string, shown: string) => {
+      if (!isConnectedRef.current) { toast.error(SANDBOX_RETRY_NOT_SENT, 'Not connected'); return }
+      cancelPendingRestore()
+      const message: Message = {
+        type: 'message',
+        id: `user-${Date.now()}`,
+        role: 'user',
+        content: shown,
+        timestamp: new Date(),
+      }
+      setChatItems(prev => [...prev, message])
+      setIsLoading(true)
+      sendQueryForRun(query, shown)
+    }
+  }, [sendQueryForRun, setChatItems, setIsLoading, toast, cancelPendingRestore])
+
+  // ─── Markdown download ────────────────────────────────────────────────────
+  const { handleDownloadMarkdown } = useDownloadMarkdown({
+    chatItems,
+    history: chatHistory,
+    currentPhase,
+    iterationCount,
+    modelName: modelName ?? '',
+    todoList,
+    sessionId,
+  })
+
+  // ─── Side effects ─────────────────────────────────────────────────────────
+  // Fetch API key status when connected
+  useEffect(() => {
+    if (isConnected) fetchApiKeyStatus()
+  }, [isConnected, fetchApiKeyStatus])
+
+  // Focus input + force scroll when drawer opens
+  useEffect(() => {
+    if (isOpen && inputRef.current && !awaitingApproval) {
+      setTimeout(() => {
+        inputRef.current?.focus()
+        scrollToBottom(true)
+      }, 300)
+    }
+  }, [isOpen, awaitingApproval, scrollToBottom, inputRef])
+
+  // Node-scoped first message ("Ask agent" in the node drawer). Declared
+  // before the session-reset effect below, which clears the chat on the new
+  // sessionId before the fresh socket connects and this sends.
+  usePendingNodeQuery({
+    pendingNodeQuery,
+    isConnected,
+    send: sendNodeContextQuery,
+    onConsumed: onPendingNodeQueryConsumed,
+    onArmed: useCallback(() => setShowHistory(false), [setShowHistory]),
+  })
+
+  // A session change no restore made ("Ask agent", a new chat) also drops any restore still reading.
+  useSessionChangeReset(sessionId, isRestoringConversation, () => {
+    cancelRestore()
+    resetChatState()
+    resetInteractionState()
+    resetScrollState()
+    setConversationId(null)
+    setActiveSkill(null)
+  })
+
+  // Per-project session memory: the project's last-open session is restored when the drawer first
+  // has a project, and again on every project switch (or a fresh chat then), so the previous
+  // project's conversation never leaks in. The drawer mounts lazily (first open, or a run of the
+  // viewer's going), so the restore at mount is what puts a run started before a reload back on
+  // its socket. A chat or node query handed over at mount picks its own session.
+  const [handedOverAtMount] = useState(() => Boolean(pendingNodeQuery || pendingChatOpen))
+  const restoredProjectRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!projectId) return
+    const prev = restoredProjectRef.current
+    restoredProjectRef.current = projectId
+    if (prev === projectId) return
+    if (prev === null) {
+      if (!handedOverAtMount) void restoreForProject({ atMount: true })
+      return
+    }
+    void restoreForProject()
+  }, [projectId, restoreForProject, handedOverAtMount])
+
+  // ─── Drawer width (persisted per-user, drag handle on left edge) ───────────
+  const [drawerWidth, setDrawerWidth] = useState<number>(() => {
+    if (typeof window === 'undefined') return DEFAULT_WIDTH_PX
+    const raw = window.localStorage.getItem(WIDTH_STORAGE_KEY)
+    if (!raw) return DEFAULT_WIDTH_PX
+    const n = parseInt(raw, 10)
+    if (!Number.isFinite(n)) return DEFAULT_WIDTH_PX
+    return Math.min(Math.max(n, MIN_WIDTH_PX), MAX_WIDTH_PX)
+  })
+  const [isResizing, setIsResizing] = useState(false)
+  const lastWidthRef = useRef<number>(drawerWidth)
+  // AI Navigator never covers this drawer's input while it is open (components/navigator/obstacles.ts).
+  const navigatorObstacleRef = useRef<HTMLDivElement>(null)
+  useNavigatorObstacle(navigatorObstacleRef, isOpen)
+
+  const handleResizeStart = useCallback((e: React.MouseEvent) => {
+    e.preventDefault()
+    setIsResizing(true)
+  }, [])
+
+  useEffect(() => {
+    if (!isResizing) return
+    const handleMouseMove = (e: MouseEvent) => {
+      const raw = window.innerWidth - e.clientX
+      const clamped = Math.min(Math.max(raw, MIN_WIDTH_PX), MAX_WIDTH_PX)
+      lastWidthRef.current = clamped
+      setDrawerWidth(clamped)
+    }
+    const handleMouseUp = () => {
+      setIsResizing(false)
+      try {
+        window.localStorage.setItem(WIDTH_STORAGE_KEY, String(Math.round(lastWidthRef.current)))
+      } catch {
+        // localStorage unavailable - width still applies for the session.
+      }
+    }
+    document.addEventListener('mousemove', handleMouseMove)
+    document.addEventListener('mouseup', handleMouseUp)
+    const prevUserSelect = document.body.style.userSelect
+    const prevCursor = document.body.style.cursor
+    document.body.style.userSelect = 'none'
+    document.body.style.cursor = 'col-resize'
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove)
+      document.removeEventListener('mouseup', handleMouseUp)
+      document.body.style.userSelect = prevUserSelect
+      document.body.style.cursor = prevCursor
+    }
+  }, [isResizing])
+
+  // ─── Render ───────────────────────────────────────────────────────────────
   return (
     <div
-      className={`${styles.drawer} ${isOpen ? styles.drawerOpen : ''}`}
+      ref={navigatorObstacleRef}
+      className={`${styles.drawer} ${isOpen ? styles.drawerOpen : ''} ${isResizing ? styles.drawerResizing : ''}`}
+      style={{ width: `${drawerWidth}px` }}
       aria-hidden={!isOpen}
     >
-      {/* Header */}
-      <div className={styles.header}>
-        <div className={styles.headerLeft}>
-          <div className={styles.headerIcon}>
-            <Bot size={16} />
-          </div>
-          <div className={styles.headerText}>
-            <h2 className={styles.title}>AI Agent</h2>
-            <div className={styles.connectionStatus}>
-              {getConnectionStatusIcon()}
-              <span className={styles.subtitle} style={{ color: getConnectionStatusColor() }}>
-                {getConnectionStatusText()}
-              </span>
-              <span className={styles.sessionCode} title={sessionId}>
-                Session: {sessionId.slice(-8)}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className={styles.headerActions}>
-          {hasOtherChains && onToggleOtherChains && (
-            <button
-              className={`${styles.iconButton} ${isOtherChainsHidden ? styles.iconButtonActive : ''}`}
-              onClick={onToggleOtherChains}
-              title={isOtherChainsHidden ? 'Show all sessions in graph' : 'Show only this session in graph'}
-              aria-label={isOtherChainsHidden ? 'Show all sessions in graph' : 'Show only this session in graph'}
-            >
-              {isOtherChainsHidden ? <Eye size={14} /> : <EyeOff size={14} />}
-            </button>
-          )}
-          <button
-            className={styles.iconButton}
-            onClick={() => setShowHistory(!showHistory)}
-            title="Session history"
-            aria-label="Session history"
-          >
-            <History size={14} />
-          </button>
-          <button
-            className={styles.iconButton}
-            onClick={handleNewChat}
-            title="New session"
-            aria-label="Start new session"
-          >
-            <Plus size={14} />
-          </button>
-          <button
-            className={styles.iconButton}
-            onClick={handleDownloadMarkdown}
-            title="Download chat as Markdown"
-            aria-label="Download chat as Markdown"
-            disabled={chatItems.length === 0}
-          >
-            <Download size={14} />
-          </button>
-          <button
-            className={styles.closeButton}
-            onClick={onClose}
-            aria-label="Close assistant"
-          >
-            &times;
-          </button>
-        </div>
-      </div>
+      {isOpen && (
+        <div
+          className={styles.resizeHandle}
+          onMouseDown={handleResizeStart}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize drawer"
+        />
+      )}
+      <DrawerHeader
+        status={status}
+        reconnectAttempt={reconnectAttempt}
+        sessionId={sessionId}
+        requireToolConfirmation={requireToolConfirmation}
+        hasOtherChains={hasOtherChains}
+        isOtherChainsHidden={isOtherChainsHidden}
+        onToggleOtherChains={onToggleOtherChains}
+        showHistory={showHistory}
+        setShowHistory={setShowHistory}
+        handleNewChat={handleNewChat}
+        handleDownloadMarkdown={handleDownloadMarkdown}
+        chatItems={chatItems}
+        tokenTotals={tokenTotals}
+        onClose={onClose}
+        onOpenFileSystem={onOpenFileSystem}
+        conversations={conversations}
+        conversationsLoading={conversationsLoading}
+        handleSelectConversation={handleSelectConversation}
+        handleDeleteConversation={handleDeleteConversation}
+        handleHistoryNewChat={handleHistoryNewChat}
+        connectionError={socketError?.message ?? null}
+        lastClose={lastClose}
+        socketUrl={socketUrl}
+        agentHealthError={agentHealth.status === 'offline' ? agentHealth.error : null}
+        conversationsError={conversationsError}
+        historySharing={historySharing}
+      />
 
-      {/* Session History Panel */}
-      {showHistory && (
-        <ConversationHistory
-          conversations={conversations}
-          currentSessionId={sessionId}
-          onBack={() => setShowHistory(false)}
-          onSelect={handleSelectConversation}
-          onDelete={handleDeleteConversation}
-          onNewChat={handleHistoryNewChat}
+      <PhaseIndicatorBar
+        currentPhase={currentPhase}
+        toolPhaseMap={toolPhaseMap}
+        attackPathType={attackPathType}
+        skillData={skillData}
+        iterationCount={iterationCount}
+        stealthMode={stealthMode}
+        onToggleStealth={onToggleStealth}
+        settingsDropdownRef={settingsDropdownRef}
+        showSettingsDropdown={showSettingsDropdown}
+        setShowSettingsDropdown={setShowSettingsDropdown}
+        setSettingsModal={setSettingsModal}
+        modelName={modelName}
+        setShowModelModal={setShowModelModal}
+        projectId={projectId}
+        sessionId={sessionId}
+        conversationId={conversationId}
+        onRunPluginAction={runPluginChatAction}
+      />
+
+      <SkillDataNotice error={skillDataError} />
+
+      {pluginChatModals}
+
+      {reviewChangeSetId && (
+        <OverrideReviewModal
+          changeSetId={reviewChangeSetId}
+          scopeOwnerId={userId}
+          projectId={projectId}
+          onClose={() => setReviewChangeSetId(null)}
+          onDecided={(outcome) => {
+            setReviewChangeSetId(null)
+            if (outcome === 'saved') refetchSkillData()
+          }}
         />
       )}
 
-      {/* Phase Indicator */}
-      <div className={styles.phaseIndicator}>
-        <div
-          className={styles.phaseBadge}
-          style={{
-            backgroundColor: PHASE_CONFIG[currentPhase].bgColor,
-            borderColor: PHASE_CONFIG[currentPhase].color,
-          }}
-        >
-          <PhaseIcon size={14} style={{ color: PHASE_CONFIG[currentPhase].color }} />
-          <span style={{ color: PHASE_CONFIG[currentPhase].color }}>
-            {PHASE_CONFIG[currentPhase].label}
-          </span>
-        </div>
-
-        {/* Phase Tools Icon */}
-        {toolPhaseMap && (() => {
-          const phaseTools = Object.entries(toolPhaseMap)
-            .filter(([, phases]) => phases.includes(currentPhase))
-            .map(([name]) => name)
-          return phaseTools.length > 0 ? (
-            <Tooltip
-              position="bottom"
-              content={
-                <div className={styles.phaseToolsTooltip}>
-                  <div className={styles.phaseToolsHeader}>Phase Tools</div>
-                  {phaseTools.map(t => (
-                    <div key={t} className={styles.phaseToolsItem}>{t}</div>
-                  ))}
-                </div>
-              }
-            >
-              <Wrench
-                size={13}
-                className={styles.phaseToolsIcon}
-              />
-            </Tooltip>
-          ) : null
-        })()}
-
-        {/* Attack Path Badge - Show when in exploitation or post_exploitation phase */}
-        {(currentPhase === 'exploitation' || currentPhase === 'post_exploitation') && (
-          <div
-            className={styles.phaseBadge}
-            style={{
-              backgroundColor: getAttackPathConfig(attackPathType).bgColor,
-              borderColor: getAttackPathConfig(attackPathType).color,
-            }}
-          >
-            <span style={{ color: getAttackPathConfig(attackPathType).color }}>
-              {getAttackPathConfig(attackPathType).shortLabel}
-            </span>
-          </div>
-        )}
-
-        {iterationCount > 0 && (
-          <span className={styles.iterationCount}>Step {iterationCount}</span>
-        )}
-
-        {onToggleStealth ? (
-          <button
-            className={`${styles.stealthToggle} ${stealthMode ? styles.stealthToggleActive : ''}`}
-            onClick={() => onToggleStealth(!stealthMode)}
-            title={stealthMode
-              ? 'Stealth Mode ON — click to disable'
-              : 'Stealth Mode OFF — click to enable passive-only techniques'
-            }
-          >
-            <StealthIcon size={11} />
-            <span>STEALTH</span>
-          </button>
-        ) : stealthMode ? (
-          <span className={styles.stealthBadge} title="Stealth Mode — passive/low-noise techniques only">
-            <StealthIcon size={11} />
-          </span>
-        ) : null}
-
-        {modelName && (
-          <span className={styles.modelBadge}>{formatModelDisplay(modelName)}</span>
-        )}
-      </div>
-
-      {/* Todo List Widget */}
-      {todoList.length > 0 && (
-        <div className={styles.todoWidgetContainer}>
-          <TodoListWidget items={todoList} />
-        </div>
+      {versionsFor && (
+        <SkillVersionsModal
+          projectId={versionsFor.projectId}
+          initialSkill={versionsFor.initialSkill}
+          scopeOwnerId={userId}
+          onClose={() => setVersionsFor(null)}
+          onOpenReview={(changeSetId) => { setVersionsFor(null); setReviewChangeSetId(changeSetId) }}
+          onReviewAgain={(changeSetId) => { setVersionsFor(null); setReviewChangeSetId(changeSetId) }}
+        />
       )}
 
-      {/* Unified Chat (Messages + Timeline Items) */}
-      <div className={styles.messages} ref={messagesContainerRef} onScroll={checkIfAtBottom}>
-        {chatItems.length === 0 && (
-          <div className={styles.emptyState}>
-            <div className={styles.emptyIcon}>
-              <img src="/logo.png" alt="RedAmon" width={72} height={72} style={{ objectFit: 'contain' }} />
-            </div>
-            <h3 className={styles.emptyTitle}>How can I help you?</h3>
-            <p className={styles.emptyDescription}>
-              Ask me about recon data, vulnerabilities, exploitation, or post-exploitation activities.
-            </p>
-            <div className={styles.templateGroups}>
-              {/* Informational */}
-              <div className={styles.templateGroup}>
-                <button
-                  className={`${styles.templateGroupHeader} ${openTemplateGroup === 'informational' ? styles.templateGroupHeaderOpen : ''}`}
-                  onClick={() => setOpenTemplateGroup((prev: string | null) => prev === 'informational' ? null : 'informational')}
-                  style={{ '--tg-color': 'var(--text-tertiary)' } as React.CSSProperties}
-                >
-                  <Shield size={14} />
-                  <span>Informational</span>
-                  <ChevronDown size={14} className={styles.templateGroupChevron} />
-                </button>
-                {openTemplateGroup === 'informational' && (
-                  <div className={styles.templateGroupItems}>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Map the attack surface: list all domains, subdomains, IPs, open ports, and services discovered')} disabled={!isConnected}>
-                      Map the full attack surface
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Which vulnerabilities have known Metasploit exploit modules available?')} disabled={!isConnected}>
-                      Find exploitable CVEs with Metasploit modules
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Were any credentials, API keys, or secrets leaked in GitHub repositories?')} disabled={!isConnected}>
-                      Check for leaked secrets on GitHub
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Are any CISA Known Exploited Vulnerabilities (KEV) present in the scan results?')} disabled={!isConnected}>
-                      Find CISA Known Exploited Vulnerabilities
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('What web endpoints, parameters, and forms were discovered by the crawler?')} disabled={!isConnected}>
-                      Show discovered web endpoints and parameters
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Give me a prioritized risk summary of all findings ranked by severity and exploitability')} disabled={!isConnected}>
-                      Prioritized risk summary
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('What technology versions were detected, and which ones have known CVEs?')} disabled={!isConnected}>
-                      Detect outdated technologies with known CVEs
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Which services expose authentication that could be tested with credential brute force?')} disabled={!isConnected}>
-                      Find brute-forceable services
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Analyze TLS certificates and HTTP security headers for misconfigurations')} disabled={!isConnected}>
-                      Analyze TLS and security headers
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Exploitation */}
-              <div className={styles.templateGroup}>
-                <button
-                  className={`${styles.templateGroupHeader} ${openTemplateGroup === 'exploitation' ? styles.templateGroupHeaderOpen : ''}`}
-                  onClick={() => setOpenTemplateGroup((prev: string | null) => prev === 'exploitation' ? null : 'exploitation')}
-                  style={{ '--tg-color': 'var(--status-warning)' } as React.CSSProperties}
-                >
-                  <Target size={14} />
-                  <span>Exploitation</span>
-                  <ChevronDown size={14} className={styles.templateGroupChevron} />
-                </button>
-                {openTemplateGroup === 'exploitation' && (
-                  <div className={styles.templateGroupItems}>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Find and exploit the most critical CVE affecting the primary target')} disabled={!isConnected}>
-                      Exploit the most critical vulnerability
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Find the most critical CVE on the target, exploit it with Metasploit, and open a shell session')} disabled={!isConnected}>
-                      Exploit a critical CVE and open a session
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Brute force SSH credentials on the target, then list sensitive files and directories')} disabled={!isConnected}>
-                      Brute force SSH and explore the server
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Use any secrets or credentials found on GitHub to attempt access to the target server and report what you find')} disabled={!isConnected}>
-                      Leverage GitHub secrets to access the server
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Test for SQL injection on discovered web forms and parameters, then extract database contents')} disabled={!isConnected}>
-                      Exploit SQL injection on web forms
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Attempt to exploit default or weak credentials on all discovered login panels, admin interfaces, and services')} disabled={!isConnected}>
-                      Test default credentials on all services
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Upload a web shell to the target server through a file upload vulnerability and gain remote command execution')} disabled={!isConnected}>
-                      Upload a web shell via file upload vulnerability
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Chain multiple low-severity findings together to achieve remote code execution on the target')} disabled={!isConnected}>
-                      Chain vulnerabilities for RCE
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Post-Exploitation */}
-              <div className={styles.templateGroup}>
-                <button
-                  className={`${styles.templateGroupHeader} ${openTemplateGroup === 'post_exploitation' ? styles.templateGroupHeaderOpen : ''}`}
-                  onClick={() => setOpenTemplateGroup((prev: string | null) => prev === 'post_exploitation' ? null : 'post_exploitation')}
-                  style={{ '--tg-color': 'var(--status-error)' } as React.CSSProperties}
-                >
-                  <Zap size={14} />
-                  <span>Post-Exploitation</span>
-                  <ChevronDown size={14} className={styles.templateGroupChevron} />
-                </button>
-                {openTemplateGroup === 'post_exploitation' && (
-                  <div className={styles.templateGroupItems}>
-                    <button className={styles.suggestion} onClick={() => setInputValue('After gaining access, search for passwords, API keys, config files, and database credentials on the server')} disabled={!isConnected}>
-                      Hunt for secrets and credentials on the server
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Dump password hashes from /etc/shadow and attempt to crack them offline')} disabled={!isConnected}>
-                      Dump and crack password hashes
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Check for privilege escalation vectors: SUID binaries, sudo misconfigurations, writable cron jobs, and kernel exploits')} disabled={!isConnected}>
-                      Find privilege escalation vectors
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Find database credentials on the server, connect to the database, and dump sensitive tables (users, credentials, PII)')} disabled={!isConnected}>
-                      Pivot to database and dump sensitive data
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Enumerate network interfaces, ARP tables, and routing to discover internal hosts, then attempt to pivot laterally')} disabled={!isConnected}>
-                      Map internal network and pivot laterally
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Enumerate all users on the system, collect SSH keys, bash history, and attempt lateral movement to other hosts')} disabled={!isConnected}>
-                      Harvest SSH keys and move laterally
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Establish persistence on the compromised server using a cron job, SSH key, or backdoor user account')} disabled={!isConnected}>
-                      Establish persistence on the server
-                    </button>
-                    <button className={styles.suggestion} onClick={() => setInputValue('Exploit the target web server and replace the homepage with a defacement page as proof of compromise')} disabled={!isConnected}>
-                      Deface the target homepage
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Render messages and timeline items in chronological order */}
-        {groupedChatItems.map((groupItem, index) => {
-          if (groupItem.type === 'message') {
-            return renderMessage(groupItem.content as Message)
-          } else {
-            // Render timeline group
-            const items = groupItem.content as Array<ThinkingItem | ToolExecutionItem>
-            return (
-              <AgentTimeline
-                key={`timeline-${index}`}
-                items={items}
-                isStreaming={isLoading && index === groupedChatItems.length - 1}
-              />
-            )
-          }
-        })}
-
-        {isLoading && (
-          <div className={`${styles.message} ${styles.messageAssistant}`}>
-            <div className={styles.messageIcon}>
-              <Bot size={14} />
-            </div>
-            <div className={styles.messageContent}>
-              <div className={styles.loadingIndicator}>
-                <Loader2 size={14} className={styles.spinner} />
-                <span>Processing...</span>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* Approval Dialog */}
-      {awaitingApproval && approvalRequest && (
-        <div className={styles.approvalDialog}>
-          <div className={styles.approvalHeader}>
-            <AlertCircle size={16} />
-            <span>Phase Transition Request</span>
-          </div>
-          <div className={styles.approvalContent}>
-            <p className={styles.approvalTransition}>
-              <span className={styles.approvalFrom}>{approvalRequest.from_phase}</span>
-              <span className={styles.approvalArrow}>→</span>
-              <span className={styles.approvalTo}>{approvalRequest.to_phase}</span>
-            </p>
-
-            <div className={styles.approvalDisclaimer}>
-              <ShieldAlert size={16} className={styles.approvalDisclaimerIcon} />
-              <p className={styles.approvalDisclaimerText}>
-                This transition will enable <strong>active operations</strong> against the target.
-                By approving, you confirm that you <strong>own the target</strong> or have{' '}
-                <strong>explicit written permission</strong> from the owner.
-                Unauthorized activity is illegal and may result in criminal penalties.
-              </p>
-            </div>
-
-            <p className={styles.approvalReason}>{approvalRequest.reason}</p>
-
-            {approvalRequest.planned_actions.length > 0 && (
-              <div className={styles.approvalSection}>
-                <strong>Planned Actions:</strong>
-                <ul>
-                  {approvalRequest.planned_actions.map((action, i) => (
-                    <li key={i}>{action}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {approvalRequest.risks.length > 0 && (
-              <div className={styles.approvalSection}>
-                <strong>Risks:</strong>
-                <ul>
-                  {approvalRequest.risks.map((risk, i) => (
-                    <li key={i}>{risk}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <textarea
-              className={styles.modificationInput}
-              placeholder="Optional: provide modification feedback..."
-              value={modificationText}
-              onChange={(e) => setModificationText(e.target.value)}
-            />
-          </div>
-          <div className={styles.approvalActions}>
-            <button
-              className={`${styles.approvalButton} ${styles.approvalButtonApprove}`}
-              onClick={() => handleApproval('approve')}
-              disabled={isLoading}
-            >
-              Approve
-            </button>
-            <button
-              className={`${styles.approvalButton} ${styles.approvalButtonModify}`}
-              onClick={() => handleApproval('modify')}
-              disabled={isLoading || !modificationText.trim()}
-            >
-              Modify
-            </button>
-            <button
-              className={`${styles.approvalButton} ${styles.approvalButtonAbort}`}
-              onClick={() => handleApproval('abort')}
-              disabled={isLoading}
-            >
-              Abort
-            </button>
-          </div>
-        </div>
+      {settingsModal && (
+        <SettingsModal
+          settingsModal={settingsModal}
+          setSettingsModal={setSettingsModal}
+          projectFormData={projectFormData}
+          updateProjectField={updateProjectField}
+          projectId={projectId}
+          loadError={projectLoadError}
+        />
       )}
 
-      {/* Q&A Dialog */}
-      {awaitingQuestion && questionRequest && (
-        <div className={styles.questionDialog}>
-          <div className={styles.questionHeader}>
-            <HelpCircle size={16} />
-            <span>Agent Question</span>
-          </div>
-          <div className={styles.questionContent}>
-            <div className={styles.questionText}>
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                components={{
-                  code({ className, children, ...props }: any) {
-                    const match = /language-(\w+)/.exec(className || '')
-                    const language = match ? match[1] : ''
-                    const isInline = !className
+      <ModelPickerModal
+        showModelModal={showModelModal}
+        setShowModelModal={setShowModelModal}
+        modelSearch={modelSearch}
+        setModelSearch={setModelSearch}
+        modelSearchRef={modelSearchRef}
+        modelsLoading={modelsLoading}
+        modelsError={modelsError}
+        filteredModels={filteredModels}
+        modelName={modelName}
+        onModelChange={onModelChange}
+        handleSelectModel={handleSelectModel}
+      />
 
-                    return !isInline && language ? (
-                      <SyntaxHighlighter
-                        style={vscDarkPlus as any}
-                        language={language}
-                        PreTag="div"
-                      >
-                        {String(children).replace(/\n$/, '')}
-                      </SyntaxHighlighter>
-                    ) : (
-                      <code className={className} {...props}>
-                        {children}
-                      </code>
-                    )
-                  }
-                }}
-              >
-                {questionRequest.question}
-              </ReactMarkdown>
-            </div>
-            {questionRequest.context && (
-              <div className={styles.questionContext}>
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                  {questionRequest.context}
-                </ReactMarkdown>
-              </div>
-            )}
+      <ChatArea
+        messagesContainerRef={messagesContainerRef}
+        messagesEndRef={messagesEndRef}
+        checkIfAtBottom={checkIfAtBottom}
+        chatItems={chatItems}
+        groupedChatItems={groupedChatItems}
+        history={chatHistory}
+        isLoading={isLoading}
+        todoList={todoList}
+        isConnected={isConnected}
+        setInputValue={setInputValue}
+        missingApiKeys={missingApiKeys}
+        openApiKeyModal={apiKeysReadOnly ? undefined : openApiKeyModal}
+        handleTimelineToolConfirmation={guardedToolConfirmation}
+        handleToolStop={handleToolStop}
+        loop={loop}
+        rateLimitWord={rateLimitWord}
+        sandboxWord={sandboxWord}
+      />
 
-            {questionRequest.format === 'text' && (
-              <textarea
-                className={styles.answerInput}
-                placeholder={questionRequest.default_value || 'Type your answer...'}
-                value={answerText}
-                onChange={(e) => setAnswerText(e.target.value)}
-              />
-            )}
+      <ApprovalDialog
+        awaitingApproval={awaitingApproval}
+        approvalRequest={approvalRequest}
+        modificationText={modificationText}
+        isLoading={isLoading}
+        isConnected={isConnected}
+        setModificationText={setModificationText}
+        handleApproval={guardedApproval}
+      />
 
-            {questionRequest.format === 'single_choice' && questionRequest.options.length > 0 && (
-              <div className={styles.optionsList}>
-                {questionRequest.options.map((option, i) => (
-                  <label key={i} className={styles.optionRadio}>
-                    <input
-                      type="radio"
-                      name="question-option"
-                      value={option}
-                      checked={selectedOptions[0] === option}
-                      onChange={() => setSelectedOptions([option])}
-                    />
-                    <span>{option}</span>
-                  </label>
-                ))}
-              </div>
-            )}
+      <QuestionDialog
+        awaitingQuestion={awaitingQuestion}
+        questionRequest={questionRequest}
+        answerText={answerText}
+        selectedOptions={selectedOptions}
+        isLoading={isLoading}
+        setAnswerText={setAnswerText}
+        setSelectedOptions={setSelectedOptions}
+        handleAnswer={guardedAnswer}
+        isConnected={isConnected}
+      />
 
-            {questionRequest.format === 'multi_choice' && questionRequest.options.length > 0 && (
-              <div className={styles.optionsList}>
-                {questionRequest.options.map((option, i) => (
-                  <label key={i} className={styles.optionCheckbox}>
-                    <input
-                      type="checkbox"
-                      value={option}
-                      checked={selectedOptions.includes(option)}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setSelectedOptions([...selectedOptions, option])
-                        } else {
-                          setSelectedOptions(selectedOptions.filter(o => o !== option))
-                        }
-                      }}
-                    />
-                    <span>{option}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className={styles.questionActions}>
-            <button
-              className={`${styles.answerButton} ${styles.answerButtonSubmit}`}
-              onClick={handleAnswer}
-              disabled={isLoading || (questionRequest.format === 'text' ? !answerText.trim() : selectedOptions.length === 0)}
-            >
-              Submit Answer
-            </button>
-          </div>
-        </div>
+      {readOnlyView ? (
+        <ReadOnlyConversationNotice view={readOnlyView} onNewChat={handleNewChat} />
+      ) : (
+        <InputArea
+          inputRef={inputRef}
+          inputValue={inputValue}
+          handleInputChange={handleInputChange}
+          handleKeyDown={handleKeyDown}
+          handleSend={handleSend}
+          handleStop={handleStop}
+          handleResume={handleResume}
+          isConnected={isConnected}
+          isLoading={isLoading}
+          isStopped={isStopped}
+          isStopping={isStopping}
+          awaitingApproval={awaitingApproval}
+          awaitingQuestion={awaitingQuestion}
+          awaitingToolConfirmation={awaitingToolConfirmation}
+          userId={userId}
+          setInputValue={setInputValue}
+          activeSkill={activeSkill}
+          setActiveSkill={setActiveSkill}
+          onSkillActivate={activateSkill}
+          userResizedRef={userResizedRef}
+        />
       )}
 
-      {/* Input */}
-      <div className={styles.inputContainer}>
-        <div className={styles.inputWrapper}>
-          <textarea
-            ref={inputRef}
-            className={styles.input}
-            value={inputValue}
-            onChange={handleInputChange}
-            onKeyDown={handleKeyDown}
-            placeholder={
-              !isConnected
-                ? 'Connecting to agent...'
-                : awaitingApproval
-                ? 'Respond to the approval request above...'
-                : awaitingQuestion
-                ? 'Answer the question above...'
-                : isStopped
-                ? 'Agent stopped. Click resume to continue...'
-                : isLoading
-                ? 'Send guidance to the agent...'
-                : 'Ask a question...'
-            }
-            rows={1}
-            disabled={awaitingApproval || awaitingQuestion || !isConnected || isStopped}
-          />
-          <div className={styles.inputActions}>
-            {(isLoading || isStopped) && (
-              <button
-                className={`${styles.stopResumeButton} ${isStopped ? styles.resumeButton : styles.stopButton}`}
-                onClick={isStopped ? handleResume : handleStop}
-                aria-label={isStopped ? 'Resume agent' : 'Stop agent'}
-                title={isStopped ? 'Resume execution' : 'Stop execution'}
-              >
-                {isStopped ? <Play size={13} /> : <Square size={13} />}
-              </button>
-            )}
-            <button
-              className={styles.sendButton}
-              onClick={handleSend}
-              disabled={!inputValue.trim() || awaitingApproval || awaitingQuestion || !isConnected || isStopped}
-              aria-label="Send message"
-            >
-              <Send size={13} />
-            </button>
-          </div>
-        </div>
-        <span className={styles.inputHint}>
-          {isConnected
-            ? isLoading
-              ? 'Send guidance or stop the agent'
-              : 'Press Enter to send, Shift+Enter for new line'
-            : 'Waiting for connection...'}
-        </span>
-      </div>
+      <ApiKeyModal
+        apiKeyModal={apiKeyModal}
+        apiKeyInfo={API_KEY_INFO}
+        apiKeyValue={apiKeyValue}
+        apiKeyVisible={apiKeyVisible}
+        apiKeySaving={apiKeySaving}
+        setApiKeyValue={setApiKeyValue}
+        setApiKeyVisible={setApiKeyVisible}
+        closeApiKeyModal={closeApiKeyModal}
+        saveApiKey={saveApiKey}
+      />
     </div>
   )
 }

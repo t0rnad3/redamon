@@ -1,39 +1,33 @@
 # Contributing to RedAmon
 
-Thank you for your interest in contributing to RedAmon! This document provides guidelines and instructions to help you get started.
+> *"Every scanner starts with a single packet."*
+
+Welcome. Whether you write code, hunt bugs, test features, create videos, or improve docs — you are making offensive security tooling better for everyone. This guide tells you exactly how to get involved and what you get back for your work.
+
+Before anything else, read the [DISCLAIMER.md](DISCLAIMER.md). This is a security tool — ethical and legal responsibility is non-negotiable.
+
+---
 
 ## Table of Contents
 
+- [Developer Guide](docs/readmes/README.DEV.md)
 - [Code of Conduct](#code-of-conduct)
 - [Legal and Ethical Responsibilities](#legal-and-ethical-responsibilities)
-- [Getting Started](#getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Environment Setup](#environment-setup)
-  - [Running in Development Mode](#running-in-development-mode)
-- [Project Architecture](#project-architecture)
-- [Development Workflow](#development-workflow)
-  - [Branching Strategy](#branching-strategy)
-  - [Commit Messages](#commit-messages)
-  - [Pull Requests](#pull-requests)
-- [Code Style Guidelines](#code-style-guidelines)
-  - [Python](#python)
-  - [TypeScript / React](#typescript--react)
-  - [CSS](#css)
-- [Working with Docker](#working-with-docker)
-- [Adding New Features](#adding-new-features)
-  - [Adding Configuration Fields](#adding-configuration-fields)
-  - [Adding WebSocket Message Types](#adding-websocket-message-types)
-  - [Adding MCP Tools](#adding-mcp-tools)
-- [Testing](#testing)
-- [Documentation](#documentation)
+- [Your First Contribution](#your-first-contribution)
+- [Contribution Tracks](#contribution-tracks)
+- [Contributor Ranks](#contributor-ranks)
+- [Rewards Breakdown](#rewards-breakdown)
+- [Contributing a Plugin](#contributing-a-plugin)
+- [Architecture & Development Workflow](#architecture--development-workflow)
 - [Reporting Issues](#reporting-issues)
 - [Security Vulnerabilities](#security-vulnerabilities)
+- [Maintainers](#maintainers)
 
 ---
 
 ## Code of Conduct
 
-We are committed to providing a welcoming and inclusive experience for everyone. All participants are expected to:
+We keep this short because we trust you to be a decent human.
 
 - Be respectful and considerate in all interactions
 - Accept constructive criticism gracefully
@@ -52,129 +46,307 @@ Before contributing, read the [DISCLAIMER.md](DISCLAIMER.md) in full. Key points
 
 - **Only target systems you own or have explicit written authorization to test.** Unauthorized access is illegal under the CFAA, Computer Misuse Act, EU Directive 2013/40/EU, and similar laws.
 - **Never include real-world target data** in commits, issues, or pull requests.
-- **Use safe testing environments** such as the included `guinea_pigs/` VMs, HackTheBox, TryHackMe, DVWA, or your own lab infrastructure.
+- **Use safe testing environments** such as HackTheBox, TryHackMe, DVWA, or your own lab infrastructure.
 - **Do not add capabilities** designed for malicious use, detection evasion, or unauthorized access.
 
 Contributors are personally responsible for ensuring their use of this tool complies with all applicable laws in their jurisdiction.
 
 ---
 
-## Getting Started
+## Your First Contribution
 
-### Prerequisites
+From zero to merged PR. Follow these steps.
 
-| Requirement | Minimum Version |
-|-------------|-----------------|
-| Docker | 20.10+ |
-| Docker Compose | v2+ |
-| Node.js | 20.0+ |
-| Git | 2.30+ |
-
-An AI API key is required to run the agent component:
-- **Anthropic API key** (recommended) or OpenAI API key
-
-### Environment Setup
-
-1. **Fork and clone** the repository:
-
-   ```bash
-   git clone https://github.com/<your-username>/RedAmon.git
-   cd RedAmon
-   ```
-
-2. **Create your environment file** from the example:
-
-   ```bash
-   cp .env.example .env
-   ```
-
-3. **Set your API key** in `.env`:
-
-   ```env
-   ANTHROPIC_API_KEY=sk-ant-...
-   ```
-
-   All other values have sane defaults — you only need to set an AI key to get started.
-
-4. **Build and start** all services:
-
-   ```bash
-   docker compose --profile tools build
-   docker compose up -d
-   ```
-
-5. **Verify** services are running:
-
-   | Service | URL |
-   |---------|-----|
-   | Webapp | http://localhost:3000 |
-   | Agent API | http://localhost:8001 |
-   | Recon Orchestrator | http://localhost:8010 |
-   | Neo4j Browser | http://localhost:7474 |
-
-### Running in Development Mode
-
-For hot-reloading during frontend development:
+### Step 0 — Set up the environment
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+# Fork the repo on GitHub, then:
+git clone https://github.com/<your-username>/RedAmon.git
+cd RedAmon
+
+# Add the main repo as upstream (you'll need this to stay in sync)
+git remote add upstream https://github.com/samugit83/redamon.git
+
+# No .env file needed — all settings are configured from the webapp UI at /settings
+
+# Enable dev mode (one-time, creates a gitignored override file)
+cp docker-compose.dev.yml docker-compose.override.yml
+
+# Build all images and start core services
+docker compose --profile tools build
+docker compose up -d postgres neo4j recon-orchestrator agent webapp
 ```
 
-This mounts source code as volumes so changes are reflected immediately for the webapp. Python services require a container restart after code changes:
+Once the override file exists, all `docker compose` commands automatically use dev mode with Next.js hot-reload -- no `-f` flags needed.
+
+Open `http://localhost:3000` -- you should see the dashboard. See the [README Quick Start](README.md#quick-start) for full details.
+
+### Step 1 — Find something to work on
+
+Three starting points, ordered by difficulty:
+
+1. **Good First Issues** — look for the `good-first-issue` label on [GitHub Issues](https://github.com/samugit83/redamon/issues)
+2. **Bug you found** — file an issue first, then fix it
+3. **Your own idea** — have a feature or improvement in mind? Open an issue to discuss it, or just open a PR! All contributions are welcome
+
+### Step 2 — Claim it
+
+Comment on the issue: *"I'd like to work on this."* The maintainer will move it to **"In Progress"** on the board.
+
+### Step 3 — Branch, build, test
 
 ```bash
-docker compose restart agent
-docker compose restart recon-orchestrator
+git checkout master
+git pull upstream master
+git checkout -b feature/your-feature-name
 ```
+
+Make your changes. Verify they work:
+
+- **webapp changes:** `docker compose build webapp && docker compose up -d webapp`
+- **recon-orchestrator changes:** code is volume-mounted — changes are instant
+- **agent changes:** code is baked into the image — run `docker compose build agent && docker compose up -d agent`
+- **Prisma schema changes:** `docker compose exec webapp npx prisma db push`
+
+### Step 4 — Submit your PR
+
+```bash
+git push origin feature/your-feature-name
+```
+
+Open a Pull Request against `master`. The [PR template](.github/PULL_REQUEST_TEMPLATE.md) will guide you through what to include. The maintainer aims to respond within 48 hours.
+
+### Step 5 — Celebrate
+
+Your merged PR counts toward your rank (see [Contributor Ranks](#contributor-ranks)). Welcome to the team.
 
 ---
 
-## Project Architecture
+## Contribution Tracks
 
-RedAmon is a modular, multi-service architecture. Each component lives in its own directory with its own Dockerfile:
+Pick the track that matches your skills and interests. You can contribute across multiple tracks — in fact, it's encouraged (see [Contributor Ranks](#contributor-ranks)).
 
-```
-RedAmon/
-├── recon/                # OSINT & scanning pipeline (Kali-based)
-├── recon_orchestrator/   # Container lifecycle manager (FastAPI)
-├── agentic/              # AI agent orchestrator (LangGraph + FastAPI)
-├── webapp/               # Frontend (Next.js 16 + TypeScript)
-├── graph_db/             # Neo4j graph database client
-├── mcp/                  # MCP tool servers (naabu, nuclei, curl, metasploit)
-├── gvm_scan/             # GVM/OpenVAS vulnerability scanner
-├── postgres_db/          # PostgreSQL database
-└── guinea_pigs/          # Vulnerable test VMs
-```
+### Bug Hunter
 
-For detailed architecture, see:
-- [README.md](README.md) — full project overview
-- [.claude/CLAUDE.md](.claude/CLAUDE.md) — architecture and conventions
-- [.claude/webapp.md](.claude/webapp.md) — frontend-specific guidelines
+**Difficulty:** Beginner-friendly | **Components:** Any
+
+Find and report bugs. Reproduce issues reported by others. Write detailed bug reports with logs (`docker compose logs <service>`). Every confirmed bug report counts toward your rank.
+
+**Examples:**
+- WebSocket disconnects during long recon scans
+- Agent gets stuck in a loop on specific target configurations
+- UI rendering issues on different browsers
+
+### Testing & QA
+
+**Difficulty:** Beginner to Intermediate | **Components:** `agentic/tests/`, `recon/tests/`
+
+Test PRs before they merge — pull the branch, run it, verify it works. Test against your own lab infrastructure or authorized targets. Write test plans for new features. Use the [Test Report template](.github/ISSUE_TEMPLATE/test_report.yml) to submit your results.
+
+**Examples:**
+- Test a new recon module against your own lab VMs
+- Verify a UI change works across Chrome, Firefox, Safari
+- Write integration tests for a new API endpoint
+
+### Feature Builder
+
+**Difficulty:** Intermediate to Advanced | **Components:** `webapp/`, `recon_orchestrator/`, `agentic/`, `mcp/servers/`
+
+Open an [issue](https://github.com/samugit83/redamon/issues) describing the feature first, so it can be discussed before you build it. Features range from new attack paths and agent capabilities to smaller additions such as new CPE mappings, new MCP tool servers, and new recon modules.
+
+**Examples:**
+- Implement a new attack path visualization
+- Add a new MCP tool server for a security tool
+- Build a new recon module (like the Shodan integration)
+
+> **Note:** If you need to add a new Python import to `recon_orchestrator` or `agent`, check the Dockerfile first — the container must have the package or it will crash-loop.
+
+> **Building a plugin instead?** A plugin is written in the separate, public **[redamon-plugins](https://github.com/samugit83/redamon-plugins)** repository against the **[Plugin SDK](docs/readmes/README.PLUGIN_SDK.md)**, never in this one: this repository holds the platform that hosts plugins and no plugin logic. If a plugin needs something the platform cannot do yet, the change here is a generic platform capability that any plugin could use (see [README.PLUGINS.md](docs/readmes/README.PLUGINS.md) §11.4), not code for that plugin.
+
+> **Integrating a new tool?** We provide battle-tested AI prompts that guide you through every file and dependency layer — plus an iterative review workflow for zero-bug PRs. See **[AI-Assisted Development](https://github.com/samugit83/redamon/wiki/AI-Assisted-Development)** on the wiki.
+
+### Docs & Wiki
+
+**Difficulty:** Beginner-friendly | **Components:** `redamon.wiki/`, README files
+
+Improve wiki pages. Write guides for specific features. Improve inline code documentation. Translate docs for non-English speakers.
+
+**Examples:**
+- Write a "How to write a custom MCP tool server" guide
+- Improve the wiki with screenshots and walkthroughs
+- Document undocumented project settings
+
+### Security Research
+
+**Difficulty:** Advanced | **Components:** `recon/`, `mcp/servers/`, `agentic/`
+
+Add new recon modules. Integrate new OSINT data sources. Improve the agent's exploitation strategies. Contribute Nuclei templates.
+
+**Examples:**
+- Integrate a new OSINT API (Censys, FullHunt, etc.)
+- Add new Nuclei templates for emerging CVEs
+- Improve agent prompt strategies for specific exploit chains
+
+### Content Creator
+
+**Difficulty:** Any level | **Components:** YouTube, LinkedIn, blogs, social media
+
+Share your RedAmon experience with the community — record videos, write about real-world engagements, or post case studies. This is one of the most impactful ways to contribute because it brings visibility to the project, helps new users understand what RedAmon can do, and demonstrates real-world value to the security community.
+
+**What counts:**
+- **Videos** — full attack chain demos, feature walkthroughs, setup guides, tool comparisons
+- **Real-world case studies** — LinkedIn posts or blog articles describing how you used RedAmon in an actual engagement, internship, or lab environment
+- **Writeups** — technical breakdowns of findings, workflows, or integrations you built with RedAmon
+
+**Rules:**
+- **Only use authorized infrastructure** — your own lab, HackTheBox, TryHackMe, or systems you have explicit written permission to test
+- **Never show sensitive data** — blur or redact API keys, credentials, IPs of real targets, or any personal information
+- **Respect privacy** — no footage of systems or data belonging to others without consent
+- **Add a disclaimer** — include a visible note that the demo is performed on authorized targets only
+
+**How to submit:**
+
+1. Publish your content (YouTube, LinkedIn, blog, etc.)
+2. Send an email to **samuele@redamon.org** with:
+   - **Subject:** `[RedAmon Showcase] <your content title>`
+   - **Link** to the video, post, or article
+   - **Your LinkedIn profile URL** (so we can tag you in the announcement)
+   - **Your GitHub username**
+   - A brief description of what the content covers
+3. The maintainer reviews for policy compliance (authorized targets, no sensitive data, disclaimer present)
+4. Once approved:
+   - Your content is added to the [Community Showcase](README.md#community-showcase) in the README
+   - You earn the **Broadcaster** rank
+   - The maintainer posts about your content on LinkedIn and **tags your profile**
+
+**What you get:**
+- Your content featured in the project README — visible to every visitor
+- LinkedIn visibility through the maintainer's post tagging your profile
+- The exclusive **Broadcaster** rank (see [Contributor Ranks](#contributor-ranks))
+- Showcase entries count toward your rank progression like any other contribution
 
 ---
 
-## Development Workflow
+## Contributor Ranks
+
+Your contributions earn you ranks. The naming follows red team terminology because that's what we do.
+
+| Rank | How to earn it | Key reward |
+|------|---------------|------------|
+| **Scout** | 5 merged PRs or 5 confirmed bug reports + 1 merged PR | — |
+| **Broadcaster** | 1 published YouTube video featuring RedAmon | Video in README showcase |
+| **Hunter** | 10 merged PRs across at least 2 tracks | LinkedIn recommendation from maintainer (optional) |
+| **Elite** | 15 merged PRs including at least 1 major roadmap feature | Blog co-authorship (optional), private contributor channel |
+| **Core** | Sustained contribution + demonstrated deep codebase knowledge | Push access, roadmap vote, release credits |
+
+**How it works:**
+- The maintainer assesses rank at each PR merge — no formal application needed
+- Ranks are cumulative — you keep what you earned
+- Bug reports count, not just code
+- The "across 2+ tracks" requirement for Hunter (10 PRs) encourages breadth
+- Core is by invitation — it requires trust and sustained engagement, not just a number
+- You can request a rank review anytime by opening a discussion
+
+---
+
+## Rewards Breakdown
+
+Every rank unlocks real rewards. No empty promises.
+
+| Reward | Starting rank | Details |
+|--------|--------------|---------|
+| Video in README showcase | Broadcaster | Your video listed in the [Community Showcase](README.md#community-showcase) section — visible to every visitor |
+| LinkedIn recommendation | Hunter | Optional, at the maintainers' discretion: offered only when you have integrated a feature we judge relevant. The maintainer then writes a personalized LinkedIn recommendation highlighting your open-source contributions |
+| Early access | Hunter | Access to feature branches before public release |
+| Blog co-authorship | Elite | Optional, at the maintainers' discretion: offered only when you have integrated a feature we judge relevant enough for a writeup. You then co-author a technical writeup about it (published on project blog / Medium / dev.to) |
+| Private contributor channel | Elite | Invitation to a private channel for contributor coordination and early discussions |
+| Push access | Core | Direct push to non-protected branches, ability to merge PRs |
+| Roadmap vote | Core | Participate in prioritization decisions for the project board |
+| Release credit | Core | Named in CHANGELOG.md release notes |
+
+---
+
+## Contributing a Plugin
+
+Plugins are optional features an admin installs into RedAmon from a signed catalog (see the
+[Plugins wiki page](https://github.com/samugit83/redamon/wiki/Plugins)). Their code never lives
+in this repository: every plugin is a folder in the separate, public
+**[redamon-plugins](https://github.com/samugit83/redamon-plugins)** repository, and anyone can
+propose one there **without write access**, through a pull request from a fork.
+
+**The path, for an outside contributor:**
+
+1. **Propose it (recommended).** For anything bigger than a fix, open an issue in
+   [redamon-plugins](https://github.com/samugit83/redamon-plugins/issues) describing what the
+   plugin does, which permissions it needs and where it appears.
+2. **Fork and build.** Fork `samugit83/redamon-plugins` and create your plugin's folder against
+   the [Plugin SDK](docs/readmes/README.PLUGIN_SDK.md): a manifest, Python actions, tests, a
+   README and a changelog. [`skiller/`](https://github.com/samugit83/redamon-plugins/tree/master/skiller)
+   is a complete example.
+3. **Check it.** `tools/run.sh validate <id>` and `tools/run_tests.sh <id>` run everything in
+   Docker, exactly as CI does. Optionally install it on your own RedAmon with a development key.
+4. **Open a pull request** against `master` of `redamon-plugins` and fill in its checklist.
+5. **Wait for an administrator.** A maintainer of `redamon-plugins` reviews the code and the
+   permissions, may ask for changes, and is the only one who can merge it.
+6. **The release is the administrator's.** After the merge, an administrator tags the release
+   and approves the signed catalog; within minutes the plugin appears on the Plugins page of
+   every RedAmon, where each instance's admin decides whether to install it.
+
+The full procedure, with every command and what the review checks, is
+**[CONTRIBUTING.md in redamon-plugins](https://github.com/samugit83/redamon-plugins/blob/master/CONTRIBUTING.md)**;
+the user-facing guide is the wiki page
+**[Building a Plugin](https://github.com/samugit83/redamon/wiki/Building-a-Plugin)**.
+Administrators with write access follow a different procedure, described with this one in
+[README.PLUGINS.md §6.6](docs/readmes/README.PLUGINS.md#66-adding-a-plugin-administrators-and-outside-contributors).
+
+If your plugin needs something the platform cannot do yet (a new extension point, SDK call or
+screen primitive), that part is a pull request to **this** repository, as a generic platform
+capability any plugin could use, never code for one plugin. Open an issue here first.
+
+---
+
+## Architecture & Development Workflow
+
+> For a comprehensive deep dive into the codebase — architecture, project layout, subsystem internals, and development checklists — see the **[Developer Guide](docs/readmes/README.DEV.md)**.
+
+> **Agent + contributor ruleset.** Every change follows the rules in **[AGENTS.md](AGENTS.md)** (tech stack, commands, QA checklist, how tests run) and the nearest component `AGENTS.md`. The repository records its hard-won conventions as loadable **agent skills** — see **[docs/readmes/skills_management/SKILLS_MANAGEMENT.md](docs/readmes/skills_management/SKILLS_MANAGEMENT.md)** for how the system works and how to add a skill.
+
+RedAmon runs as a Docker Compose stack. Here's what each service does and how changes propagate:
+
+| Service | Language | Directory | What it does |
+|---------|----------|-----------|-------------|
+| webapp | Next.js / TypeScript | `webapp/` | Frontend + API routes, Prisma ORM |
+| recon-orchestrator | Python | `recon_orchestrator/` | Orchestrates the 6-phase recon pipeline |
+| agent | Python | `agentic/` | AI agent for exploitation + triage |
+| kali-sandbox (build only) | Kali Linux | `mcp/` | Image of the MCP tool servers (Metasploit, Nmap, Nuclei, Hydra); the recon orchestrator starts one container from it per person ([README.KALI_SANDBOX.md](docs/readmes/README.KALI_SANDBOX.md)) |
+| postgres | PostgreSQL | `services/postgres_db/` | Project config, user settings |
+| neo4j | Neo4j | `graph_db/` | Knowledge graph for all findings |
+| gvm-* | OpenVAS / GVM | `scanners/gvm_scan/` | Vulnerability scanner (optional profile) |
+| plugin-runner, plugin-gateway | Python | `services/plugin_runner/` | Run installed third-party plugins, one isolated worker per plugin version; the gateway proxy is their only way to the webapp |
+
+**Hot-reload rules:**
+
+| Service | How to apply changes |
+|---------|---------------------|
+| webapp | `docker compose build webapp && docker compose up -d webapp` |
+| recon-orchestrator | Volume-mounted — changes are instant |
+| agent | Code baked into image — `docker compose build agent && docker compose up -d agent` |
+| Prisma schema | `docker compose exec webapp npx prisma db push` |
 
 ### Branching Strategy
 
-Create branches from `main` using the following naming convention:
+Create branches from `master` using this naming convention:
 
-| Prefix | Use Case | Example |
+| Prefix | Use case | Example |
 |--------|----------|---------|
 | `feature/` | New functionality | `feature/add-shodan-integration` |
 | `fix/` | Bug fixes | `fix/websocket-reconnect` |
 | `refactor/` | Code restructuring | `refactor/agent-state-management` |
 | `docs/` | Documentation only | `docs/update-api-reference` |
 
-```bash
-git checkout main
-git pull origin main
-git checkout -b feature/your-feature-name
-```
-
 ### Commit Messages
 
-We follow [Conventional Commits](https://www.conventionalcommits.org/). Each commit message must start with a type prefix:
+We follow [Conventional Commits](https://www.conventionalcommits.org/):
 
 | Prefix | Description |
 |--------|-------------|
@@ -184,28 +356,6 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/). Each com
 | `docs:` | Documentation changes |
 | `chore:` | Build process, tooling, dependency updates |
 | `test:` | Adding or updating tests |
-| `style:` | Formatting, whitespace (no logic change) |
-| `perf:` | Performance improvements |
-
-**Format:**
-
-```
-<type>: <short description>
-
-[optional body with more detail]
-```
-
-**Examples:**
-
-```
-feat: add Shodan integration to recon pipeline
-
-fix: handle WebSocket reconnection on network timeout
-
-refactor: extract tool execution logic into separate module
-
-docs: add API endpoint documentation for recon orchestrator
-```
 
 Keep commits **atomic and focused** — each commit should represent a single logical change.
 
@@ -213,249 +363,27 @@ Keep commits **atomic and focused** — each commit should represent a single lo
 
 When your work is ready:
 
-1. **Push** your branch to your fork:
+1. **Push** your branch to your fork
+2. **Open a Pull Request** against `master` — the [PR template](.github/PULL_REQUEST_TEMPLATE.md) auto-populates with the required sections
+3. **Keep PRs focused** — large features should be broken into smaller, reviewable PRs when possible
+4. **Ensure your branch is up to date** with `master` before requesting review:
 
    ```bash
-   git push origin feature/your-feature-name
+   git fetch upstream
+   git rebase upstream/master
    ```
-
-2. **Open a Pull Request** against the `main` branch.
-
-3. **In your PR description**, include:
-   - **Summary** — what changed and why (1-3 bullet points)
-   - **How to test** — steps to verify the change
-   - **Screenshots** — if there are UI changes
-   - **Related issues** — link any relevant issues with `Closes #123`
-
-4. **Keep PRs focused.** Large features should be broken into smaller, reviewable PRs when possible.
-
-5. **Ensure your branch is up to date** with `main` before requesting review:
-
-   ```bash
-   git fetch origin
-   git rebase origin/main
-   ```
-
----
-
-## Code Style Guidelines
-
-### Python
-
-All Python code lives in Docker containers. Follow these conventions:
-
-- **PEP 8** for general style
-- **4 spaces** for indentation (no tabs)
-- **Snake case** for functions and variables (`get_scan_results`)
-- **Pascal case** for classes (`ReconOrchestrator`)
-- **UPPER_SNAKE_CASE** for constants (`DEFAULT_SETTINGS`)
-- **Type hints** for function signatures
-- **Docstrings** for public functions and classes (Google style)
-- Prefer **f-strings** over `.format()` or `%` formatting
-- Use **Pydantic models** for data validation (API inputs/outputs)
-- Use **`async`/`await`** for I/O-bound operations in FastAPI services
-
-**Example:**
-
-```python
-async def get_scan_results(project_id: str, include_vulns: bool = True) -> ScanResults:
-    """Fetch scan results for a project from the graph database.
-
-    Args:
-        project_id: The unique project identifier.
-        include_vulns: Whether to include vulnerability data.
-
-    Returns:
-        Aggregated scan results for the project.
-    """
-    ...
-```
-
-### TypeScript / React
-
-The webapp follows strict conventions documented in [.claude/webapp.md](.claude/webapp.md). Key points:
-
-- **TypeScript strict mode** — no `any` types unless absolutely necessary
-- **Functional components** with hooks
-- **Named exports** over default exports
-- **TanStack Query** for server state management
-- **Lucide React** for all icons (no other icon libraries)
-- **Server Components** by default; add `"use client"` only when needed
-- Run `npm run lint` and `npm run type-check` before committing
-
-**Component structure:**
-
-```
-components/
-└── MyComponent/
-    ├── MyComponent.tsx        # Component logic
-    ├── MyComponent.module.css # Scoped styles
-    └── index.ts               # Re-export
-```
-
-### CSS
-
-- **CSS Modules** exclusively — no global CSS, no CSS-in-JS, no Tailwind
-- Use **semantic design tokens** from the token system (no raw hex values)
-- Follow the **spacing scale** and **typography tokens** defined in the project
-- See [.claude/webapp.md](.claude/webapp.md) for the full token reference
-
-**Example:**
-
-```css
-.container {
-  padding: var(--space-4);
-  background: var(--color-bg-primary);
-  border: 1px solid var(--color-border-primary);
-  border-radius: var(--radius-md);
-}
-```
-
----
-
-## Working with Docker
-
-All security tools run inside Docker containers. **Never install scanning tools directly on the host.**
-
-Each module has its own `Dockerfile` and `docker-compose.yml`. To work on a specific service:
-
-```bash
-# Rebuild a single service after code changes
-docker compose build <service-name>
-
-# Restart a service
-docker compose restart <service-name>
-
-# View logs for a service
-docker compose logs -f <service-name>
-
-# Access a running container's shell
-docker compose exec <service-name> bash
-```
-
-When adding new services:
-- Create a `Dockerfile` in the module directory
-- Add the service to the root `docker-compose.yml`
-- Document environment variables in `.env.example`
-- Ensure the service has a health check endpoint
-
----
-
-## Adding New Features
-
-### Adding Configuration Fields
-
-When adding a new configurable setting (e.g., a tool toggle or scan parameter), **four files must be updated**:
-
-| Step | File | Action |
-|------|------|--------|
-| 1 | `webapp/prisma/schema.prisma` | Add field with `@default()` value |
-| 2 | `recon/project_settings.py` | Add to `DEFAULT_SETTINGS` dict and mapping in `get_project_settings()` |
-| 3 | `webapp/src/components/projects/ProjectForm/sections/*.tsx` | Add UI control |
-| 4 | `recon/<module>.py` | Load with `settings.get('SETTING_NAME', default)` |
-
-Then apply the schema change:
-
-```bash
-cd webapp && npx prisma db push && npx prisma generate
-```
-
-**Defaults flow (single source of truth):**
-
-```
-recon/project_settings.py (DEFAULT_SETTINGS)
-         |
-recon_orchestrator /defaults endpoint
-         |
-webapp /api/projects/defaults
-         |
-ProjectForm.tsx (fetches on create)
-```
-
-### Adding WebSocket Message Types
-
-When adding a new real-time message type between the agent and webapp:
-
-1. **Python** — Add to `MessageType` enum and create a Pydantic model in `agentic/websocket_api.py`
-2. **TypeScript** — Add the matching value to the enum and payload interface in `webapp/src/lib/websocket-types.ts`
-
-The enum values must match exactly between Python and TypeScript.
-
-### Adding MCP Tools
-
-To expose a new security tool to the AI agent:
-
-1. Create a new MCP server in `mcp/servers/`
-2. Register it in `mcp/servers/run_servers.py`
-3. Add the tool to the Kali sandbox container if it requires specific binaries
-4. Update `agentic/tools.py` to include the new tool definition
-5. Document the tool in the MCP README
-
----
-
-## Testing
-
-Before submitting a PR, verify your changes work correctly:
-
-**For backend changes:**
-
-```bash
-# Rebuild and restart the affected service
-docker compose build <service>
-docker compose restart <service>
-
-# Check logs for errors
-docker compose logs -f <service>
-
-# Test API endpoints manually
-curl http://localhost:<port>/health
-```
-
-**For frontend changes:**
-
-```bash
-cd webapp
-
-# Type checking
-npm run type-check
-
-# Linting
-npm run lint
-
-# Development server (if not using Docker)
-npm run dev
-```
-
-**For end-to-end verification:**
-
-1. Start the full stack with `docker compose up -d`
-2. Open the webapp at http://localhost:3000
-3. Create a test project targeting a safe environment (e.g., `guinea_pigs/`)
-4. Verify the feature works through the UI
-
----
-
-## Documentation
-
-Good documentation is valued. When contributing:
-
-- **Update the CHANGELOG** — Add your changes under an `[Unreleased]` section in [CHANGELOG.md](CHANGELOG.md) following [Keep a Changelog](https://keepachangelog.com/) format
-- **Update component READMEs** — If you change a module's interface or behavior, update its README
-- **Add code comments** — Only where the logic is non-obvious; don't over-comment clear code
-- **Update `.claude/CLAUDE.md`** — If you change project conventions, architecture, or file relationships
 
 ---
 
 ## Reporting Issues
 
-When opening an issue, include:
+Use the structured issue templates — they guide you through everything we need:
 
-- **Clear title** describing the problem
-- **Steps to reproduce** the issue
-- **Expected behavior** vs. actual behavior
-- **Environment details** — OS, Docker version, browser (if relevant)
-- **Logs** — Relevant container logs (`docker compose logs <service>`)
-- **Screenshots** — For UI issues
+- [**Bug Report**](https://github.com/samugit83/redamon/issues/new?template=bug_report.yml) — something is broken
+- [**Feature Request**](https://github.com/samugit83/redamon/issues/new?template=feature_request.yml) — something should exist
+- [**Test Report**](https://github.com/samugit83/redamon/issues/new?template=test_report.yml) — you tested a PR or feature
+
+Each template includes component dropdowns, required fields, and placeholders to help you write a complete report. The better your report, the faster we can act on it.
 
 ---
 
@@ -463,26 +391,22 @@ When opening an issue, include:
 
 If you discover a security vulnerability in RedAmon itself (not in target systems being scanned), **do not open a public issue**. Instead:
 
-1. Contact the maintainer directly (see [Maintainer](#maintainer) below) with details of the vulnerability
-2. Include steps to reproduce
+1. Use [GitHub Security Advisories](https://github.com/samugit83/redamon/security/advisories) to report privately
+2. Include steps to reproduce and potential impact
 3. Allow reasonable time for a fix before any public disclosure
 
-We follow responsible disclosure practices and appreciate your help keeping RedAmon secure.
+For full details, see [SECURITY.md](SECURITY.md). We follow responsible disclosure and credit reporters in release notes.
 
 ---
 
-## Maintainer
+## Maintainers
 
-**Samuele Giampieri** — creator and lead maintainer of RedAmon.
+**Samuele Giampieri** — creator and lead maintainer · [LinkedIn](https://www.linkedin.com/in/samuele-giampieri-b1b67597/) · [GitHub](https://github.com/samugit83) · [Devergo Labs](https://www.devergolabs.com/)
 
-- [LinkedIn](https://www.linkedin.com/in/samuele-giampieri-b1b67597/)
-- [Devergo Labs](https://www.devergolabs.com/)
-- [GitHub](https://github.com/samugit83)
+**Ritesh Gohil (L4stPL4Y3R)** — co-maintainer · [LinkedIn](https://www.linkedin.com/in/riteshgohil25/) · [GitHub](https://github.com/L4stPL4Y3R)
 
 ---
 
-## Questions?
+Questions? Open a discussion or issue on GitHub, or reach out to the maintainers.
 
-If you have questions about contributing, feel free to open a discussion or issue on GitHub, or reach out to the maintainer. We're happy to help you get started.
-
-Thank you for helping make RedAmon better!
+We don't gatekeep. If you're interested in offensive security, AI, or just want to ship code that makes a difference — pull up a terminal and jump in.

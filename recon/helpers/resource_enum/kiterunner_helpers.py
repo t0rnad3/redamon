@@ -8,12 +8,17 @@ import json
 import platform
 import shutil
 import subprocess
+import time
 import tarfile
 import urllib.request
 import uuid
 import zipfile
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+
+from recon.helpers import request_pacer
+from recon.helpers.docker_helpers import run_tool_container
+from recon.helpers.subprocess_helpers import run_with_heartbeat
+from typing import Dict, List, Mapping, Optional, Tuple
 from urllib.parse import urlparse
 
 from .classification import classify_endpoint
@@ -64,7 +69,7 @@ def ensure_kiterunner_binary(wordlist_name: str) -> Tuple[Optional[str], Optiona
             asset_name = "kiterunner_1.0.2_linux_arm64.tar.gz"
             binary_name = "kr"
         else:
-            print(f"    [!] Unsupported architecture: {machine}")
+            print(f"[!][Kiterunner] Unsupported architecture: {machine}")
             return None, None
     elif system == "darwin":
         if machine in ["x86_64", "amd64"]:
@@ -74,10 +79,10 @@ def ensure_kiterunner_binary(wordlist_name: str) -> Tuple[Optional[str], Optiona
             asset_name = "kiterunner_1.0.2_macOS_arm64.tar.gz"
             binary_name = "kr"
         else:
-            print(f"    [!] Unsupported architecture: {machine}")
+            print(f"[!][Kiterunner] Unsupported architecture: {machine}")
             return None, None
     else:
-        print(f"    [!] Unsupported OS: {system}")
+        print(f"[!][Kiterunner] Unsupported OS: {system}")
         return None, None
 
     binary_path = kr_dir / binary_name
@@ -85,7 +90,7 @@ def ensure_kiterunner_binary(wordlist_name: str) -> Tuple[Optional[str], Optiona
 
     # Download binary if not present
     if not binary_path.exists():
-        print(f"    [*] Downloading Kiterunner binary...")
+        print(f"[*][Kiterunner] Downloading Kiterunner binary...")
         download_url = f"https://github.com/assetnote/kiterunner/releases/download/v1.0.2/{asset_name}"
 
         try:
@@ -96,7 +101,8 @@ def ensure_kiterunner_binary(wordlist_name: str) -> Tuple[Optional[str], Optiona
                 download_url,
                 headers={'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) RedAmon/1.0'}
             )
-            with urllib.request.urlopen(request) as response:
+            # A GitHub/CDN download that hangs must not stall the whole scan.
+            with urllib.request.urlopen(request, timeout=30) as response:
                 with open(archive_path, 'wb') as f:
                     f.write(response.read())
 
@@ -111,20 +117,20 @@ def ensure_kiterunner_binary(wordlist_name: str) -> Tuple[Optional[str], Optiona
             # Make binary executable
             if binary_path.exists():
                 binary_path.chmod(0o755)
-                print(f"    [+] Kiterunner binary installed: {binary_path}")
+                print(f"[+][Kiterunner] Binary installed: {binary_path}")
 
             # Cleanup archive
             archive_path.unlink()
 
         except Exception as e:
-            print(f"    [!] Failed to download Kiterunner: {e}")
+            print(f"[!][Kiterunner] Failed to download Kiterunner: {e}")
             return None, None
 
     # Download wordlist if not present
     # Note: routes-large.kite is the comprehensive wordlist (~140k routes)
     # The apiroutes-* wordlists are only available via the -A flag (auto-download by kr)
     if not wordlist_path.exists():
-        print(f"    [*] Downloading Kiterunner wordlist: {wordlist_name}...")
+        print(f"[*][Kiterunner] Downloading wordlist: {wordlist_name}...")
 
         # Map wordlist names to download URLs
         wordlist_urls = {
@@ -144,7 +150,8 @@ def ensure_kiterunner_binary(wordlist_name: str) -> Tuple[Optional[str], Optiona
                     wordlist_url,
                     headers={'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) RedAmon/1.0'}
                 )
-                with urllib.request.urlopen(request) as response:
+                # A CDN download that hangs must not stall the whole scan.
+                with urllib.request.urlopen(request, timeout=30) as response:
                     with open(archive_path, 'wb') as f:
                         f.write(response.read())
 
@@ -160,19 +167,43 @@ def ensure_kiterunner_binary(wordlist_name: str) -> Tuple[Optional[str], Optiona
                 if extracted_path.exists() and not wordlist_path.exists():
                     extracted_path.rename(wordlist_path)
 
-                print(f"    [+] Wordlist downloaded: {wordlist_path}")
+                print(f"[+][Kiterunner] Wordlist downloaded: {wordlist_path}")
             except Exception as e:
-                print(f"    [!] Failed to download wordlist: {e}")
+                print(f"[!][Kiterunner] Failed to download wordlist: {e}")
                 return None, None
         else:
             # For apiroutes-* wordlists, they're downloaded automatically by kr using -A flag
             # We'll return a special marker to use -A flag instead of -w
-            print(f"    [*] Wordlist '{wordlist_name}' will be fetched by Kiterunner using -A flag")
+            print(f"[*][Kiterunner] Wordlist '{wordlist_name}' will be fetched by Kiterunner using -A flag")
             return str(binary_path), f"ASSETNOTE:{wordlist_name}"
 
     if binary_path.exists() and wordlist_path.exists():
         return str(binary_path), str(wordlist_path)
     return None, None
+
+
+def _note_not_run_under_ceiling(target_urls: List[str], ceiling: float) -> None:
+    """Kiterunner has no flag that holds a request rate, so under an RoE ceiling it
+    does not run (decision D3).
+
+    kr v1.0.2 parses ``--delay`` into its config and nothing reads it; ``-x``
+    and ``-j`` cap connections per host and hosts at once, not requests per
+    second, so even ``-x 1 -j 1`` sends back to back as fast as the target
+    answers. Recorded as a coverage gap, never as switched off: the run says
+    these targets were not brute-forced. Kiterunner writes Endpoint assets, not
+    findings, so the gap has nothing to keep from the prune. Never raises.
+    """
+    targets = sum(1 for url in target_urls if url.startswith(('http://', 'https://')))
+    print(f"[-][Kiterunner] Not run: kr cannot hold the {ceiling:g} rps RoE ceiling "
+          f"(its --delay is never applied); {targets} target(s) not brute-forced this run")
+    try:
+        from recon.helpers import circuit_breaker as _cb
+        _cb.note_degraded("resource_enum", entries=[{
+            "source": "kiterunner",
+            "reason": f"not run: kr cannot hold the {ceiling:g} rps RoE ceiling",
+            "skipped": targets}])
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def run_kiterunner_discovery(
@@ -189,7 +220,9 @@ def run_kiterunner_discovery(
     match_status: List[int],
     min_content_length: int,
     headers: List[str],
-    use_proxy: bool = False,
+    *,
+    settings: Optional[Mapping] = None,
+    recon_data: Optional[Mapping] = None,
 ) -> List[Dict]:
     """
     Run Kiterunner API endpoint bruteforcing.
@@ -197,12 +230,15 @@ def run_kiterunner_discovery(
     Kiterunner uses Swagger/OpenAPI specs to discover hidden API routes.
     Unlike Katana/GAU, it finds endpoints that aren't linked or archived.
 
+    Under an RoE ceiling (the process-wide request pacer is active) it does not
+    run and returns no endpoints: nothing bounds kr's request rate.
+
     Args:
         target_urls: Base URLs to scan (e.g., ["http://example.com"])
         binary_path: Path to Kiterunner binary (kr)
         wordlist_path: Path to wordlist file (.kite)
         wordlist_name: Name of wordlist for display
-        rate_limit: Requests per second limit
+        rate_limit: Requests per second, passed as --delay, which kr v1.0.2 ignores
         connections: Number of connections
         timeout: Request timeout in seconds
         scan_timeout: Overall scan timeout
@@ -211,25 +247,31 @@ def run_kiterunner_discovery(
         match_status: Status codes to match
         min_content_length: Minimum content length to include
         headers: Custom headers to send
-        use_proxy: Whether to use Tor proxy
+        settings, recon_data: the run's; under redirects_contained (RoE
+            exclusions, IP mode) kr follows no redirect
 
     Returns:
         List of discovered endpoint dictionaries with url, path, method, status
     """
-    print(f"\n[*] Running Kiterunner API discovery...")
-    print(f"    Wordlist: {wordlist_name}")
-    print(f"    Rate limit: {rate_limit} req/s")
-    print(f"    Targets: {len(target_urls)}")
+    print(f"\n[*][Kiterunner] Running Kiterunner API discovery...")
+    print(f"[*][Kiterunner] Wordlist: {wordlist_name}")
+    print(f"[*][Kiterunner] Rate limit: {rate_limit} req/s")
+    print(f"[*][Kiterunner] Targets: {len(target_urls)}")
 
     discovered_endpoints = []
 
+    ceiling = request_pacer.ceiling()
+    if ceiling:
+        _note_not_run_under_ceiling(target_urls, ceiling)
+        return discovered_endpoints
+
     # Check if binary and wordlist are available
     if not binary_path or not wordlist_path:
-        print("    [!] Kiterunner binary or wordlist not available")
+        print("[!][Kiterunner] Binary or wordlist not available")
         return discovered_endpoints
 
     if not Path(binary_path).exists():
-        print(f"    [!] Kiterunner binary not found: {binary_path}")
+        print(f"[!][Kiterunner] Binary not found: {binary_path}")
         return discovered_endpoints
 
     # Check if using Assetnote wordlist (via -A flag) or local file
@@ -237,7 +279,7 @@ def run_kiterunner_discovery(
     assetnote_wordlist_name = wordlist_path.replace("ASSETNOTE:", "") if use_assetnote_wordlist else None
 
     if not use_assetnote_wordlist and not Path(wordlist_path).exists():
-        print(f"    [!] Kiterunner wordlist not found: {wordlist_path}")
+        print(f"[!][Kiterunner] Wordlist not found: {wordlist_path}")
         return discovered_endpoints
 
     # Create temp directory for targets file (use /tmp/redamon for Docker-in-Docker compatibility)
@@ -271,7 +313,8 @@ def run_kiterunner_discovery(
         else:
             cmd.extend(["-w", wordlist_path])
 
-        # Rate limiting (delay in ms between requests)
+        # kr v1.0.2 never applies --delay, so this paces nothing; it is why a
+        # run under an RoE ceiling stops above instead.
         if rate_limit > 0:
             delay_ms = int(1000 / rate_limit)
             if delay_ms > 0:
@@ -296,17 +339,35 @@ def run_kiterunner_discovery(
         for header in headers:
             cmd.extend(["-H", header])
 
-        # Proxy support
-        if use_proxy:
-            cmd.extend(["--proxy", "socks5://127.0.0.1:9050"])
+        from recon.helpers.resource_enum.katana_helpers import redirects_contained
+        if redirects_contained(settings, recon_data):
+            # kr v1.0.2 follows up to 3 redirects to any host by default, so an
+            # admitted target's 302 had each route sent on to a host the run
+            # refused; 0 stops the hop (checked on the release binary).
+            cmd.extend(["--max-redirects", "0"])
+            print("[*][Kiterunner] Redirects not followed: RoE exclusions or the IP target list are in force")
 
+        # kr v1.0.2 cannot use the capture proxy: `scan` has no proxy flag (only
+        # `kb replay` has one; cobra exits 1 on an unknown flag before any
+        # request), and its fasthttp client dials direct, ignoring HTTP(S)_PROXY.
+        # So it runs direct under capture (fail-open, §20.1) and without the
+        # X-Redamon-Ctx tag, which rides only with the proxy (§20.2 no-leak).
+        from helpers.proxy_routing import get_capture_routing
+        if get_capture_routing("kiterunner")[0]:
+            print("[*][Kiterunner] Traffic capture is on, but kr cannot use a proxy: "
+                  "it runs direct and its requests are not captured")
+
+        from recon.helpers.resource_enum import tool_health
+        started = time.time()
         try:
-            print(f"    [*] Command: {' '.join(cmd[:6])}...")  # Show partial command
-            result = subprocess.run(
+            print(f"[*][Kiterunner] Command: {' '.join(cmd[:6])}...")  # Show partial command
+            # Heartbeat every 30s -- Kiterunner brute-forces large wordlists
+            # against API endpoints and can run for several minutes silently.
+            result = run_with_heartbeat(
                 cmd,
-                capture_output=True,
-                text=True,
-                timeout=scan_timeout + 60
+                label="Kiterunner",
+                interval=30,
+                timeout=scan_timeout + 60,
             )
 
             # Parse Kiterunner JSON output from stdout
@@ -402,16 +463,24 @@ def run_kiterunner_discovery(
                             discovered_endpoints.append(endpoint)
 
             if result.stderr and "error" in result.stderr.lower():
-                print(f"    [!] Kiterunner stderr: {result.stderr[:200]}")
+                print(f"[!][Kiterunner] stderr: {result.stderr[:200]}")
+            if not discovered_endpoints:
+                tool_health.check_empty("kiterunner", seeds=len(target_urls),
+                                        return_code=result.returncode, stderr=result.stderr,
+                                        elapsed_s=time.time() - started)
 
         except subprocess.TimeoutExpired:
-            print(f"    [!] Kiterunner timeout after {scan_timeout}s")
+            print(f"[!][Kiterunner] Timeout after {scan_timeout}s")
+            tool_health.report_empty("kiterunner", tool_health.FAILURE, return_code=None,
+                                     seeds=len(target_urls), elapsed_s=time.time() - started)
         except Exception as e:
-            print(f"    [!] Kiterunner error: {e}")
+            print(f"[!][Kiterunner] Error: {e}")
+            tool_health.report_empty("kiterunner", tool_health.FAILURE, return_code=None,
+                                     seeds=len(target_urls), elapsed_s=time.time() - started)
     finally:
         _cleanup_temp_dir(temp_path)
 
-    print(f"    [+] Kiterunner discovered {len(discovered_endpoints)} API endpoints")
+    print(f"[+][Kiterunner] Discovered {len(discovered_endpoints)} API endpoints")
     return discovered_endpoints
 
 
@@ -544,6 +613,28 @@ def merge_kiterunner_into_by_base_url(
     return by_base_url, stats
 
 
+_METHOD_PROBE_TOOL = "kiterunner-methods"
+_METHOD_PROBE_TIMEOUT_S = 300
+
+
+def _note_method_probe_cut(probe: str) -> None:
+    """A method probe that hit its deadline: its container was stopped, and the
+    endpoints it had not answered for keep the method Kiterunner found. A gap
+    entry only: method detection writes no findings, so nothing to keep from the
+    prune. Never raises.
+    """
+    print(f"[!][Kiterunner] {probe} probe timed out after {_METHOD_PROBE_TIMEOUT_S}s -- "
+          f"stopped its container, reading what it wrote")
+    try:
+        from recon.helpers import circuit_breaker as _cb
+        _cb.note_degraded("resource_enum", entries=[{
+            "source": "kiterunner",
+            "reason": f"{probe} method probe timed out after {_METHOD_PROBE_TIMEOUT_S}s",
+            "skipped": 0}])
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def detect_kiterunner_methods(
     kr_results: List[Dict],
     verify_docker_image: str,
@@ -553,7 +644,6 @@ def detect_kiterunner_methods(
     method_detect_timeout: int,
     method_detect_rate_limit: int,
     method_detect_threads: int,
-    use_proxy: bool = False
 ) -> Dict[str, List[str]]:
     """
     Detect allowed HTTP methods for Kiterunner-discovered endpoints.
@@ -571,7 +661,6 @@ def detect_kiterunner_methods(
         method_detect_timeout: Timeout for method detection
         method_detect_rate_limit: Rate limit for method detection
         method_detect_threads: Number of threads for detection
-        use_proxy: Whether to use Tor proxy
 
     Returns:
         Dict mapping URL -> list of allowed methods (e.g., ["GET", "POST"])
@@ -581,8 +670,8 @@ def detect_kiterunner_methods(
         return {r['url']: [r.get('method', 'GET')] for r in kr_results if r.get('url')}
 
     mode = method_detection_mode.lower()
-    print(f"\n[*] Detecting HTTP methods for {len(kr_results)} Kiterunner endpoints...")
-    print(f"    Mode: {mode}")
+    print(f"\n[*][Kiterunner] Detecting HTTP methods for {len(kr_results)} endpoints...")
+    print(f"[*][Kiterunner] Mode: {mode}")
 
     # Extract unique URLs from Kiterunner results
     urls = list(set(r['url'] for r in kr_results if r.get('url')))
@@ -598,6 +687,21 @@ def detect_kiterunner_methods(
             if method not in url_methods[url]:
                 url_methods[url].append(method)
 
+    # Skip method probes for URLs whose host is already known unreachable this
+    # run: their Kiterunner-reported method is kept, they are just not re-probed.
+    # is_down is inert under the off switch. (HostHealth, circuit_breaker.py)
+    try:
+        from recon.helpers import circuit_breaker as _cb
+        live_urls = [u for u in urls if not _cb.host_health.is_down(u)]
+        if len(live_urls) != len(urls):
+            print(f"[-][Kiterunner] Skipping method detection for "
+                  f"{len(urls) - len(live_urls)} URL(s) on unreachable host(s)")
+            urls = live_urls
+    except Exception:  # noqa: BLE001 - a fault here scans as today
+        pass
+    if not urls:
+        return url_methods
+
     # Use /tmp/redamon for Docker-in-Docker compatibility (avoids paths with spaces)
     temp_path = _create_temp_dir("kr_methods")
     try:
@@ -610,8 +714,10 @@ def detect_kiterunner_methods(
                 for url in urls:
                     f.write(f"{url}\n")
 
+            # --net=host always — httpx verifier must reach loopback / local-lab
+            # targets. See recon/helpers/resource_enum/katana_helpers.py.
             cmd = [
-                "docker", "run", "--rm",
+                "docker", "run", "--rm", "--net=host",
                 "-v", f"{temp_path}:/data",
                 verify_docker_image,
                 "-l", "/data/urls.txt",
@@ -625,12 +731,15 @@ def detect_kiterunner_methods(
                 "-timeout", str(method_detect_timeout),
                 "-rl", str(method_detect_rate_limit),
             ]
-
-            if use_proxy:
-                cmd.extend(["-proxy", "socks5://127.0.0.1:9050"])
+            from helpers.proxy_routing import get_capture_routing
+            _cap_url, _cap_token = get_capture_routing("kiterunner")
+            if _cap_url and _cap_token:
+                cmd.extend(["-proxy", _cap_url, "-H", f"X-Redamon-Ctx: {_cap_token}"])
 
             try:
-                subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+                if run_tool_container(cmd, tool=_METHOD_PROBE_TOOL,
+                                      timeout=_METHOD_PROBE_TIMEOUT_S).timed_out:
+                    _note_method_probe_cut("OPTIONS")
 
                 if output_file.exists():
                     with open(output_file, 'r') as f:
@@ -667,15 +776,13 @@ def detect_kiterunner_methods(
                             except json.JSONDecodeError:
                                 continue
 
-            except subprocess.TimeoutExpired:
-                print("    [!] OPTIONS probe timeout")
             except Exception as e:
-                print(f"    [!] OPTIONS probe error: {e}")
+                print(f"[!][Kiterunner] OPTIONS probe error: {e}")
 
         elif mode == "bruteforce":
             # Bruteforce mode - try each method directly
             methods_to_try = bruteforce_methods
-            print(f"    Methods to try: {', '.join(methods_to_try)}")
+            print(f"[*][Kiterunner] Methods to try: {', '.join(methods_to_try)}")
 
             for method in methods_to_try:
                 urls_file = temp_path / f"urls_{method.lower()}.txt"
@@ -685,8 +792,10 @@ def detect_kiterunner_methods(
                     for url in urls:
                         f.write(f"{url}\n")
 
+                # --net=host always — httpx verifier must reach loopback / local-lab
+                # targets. See recon/helpers/resource_enum/katana_helpers.py.
                 cmd = [
-                    "docker", "run", "--rm",
+                    "docker", "run", "--rm", "--net=host",
                     "-v", f"{temp_path}:/data",
                     verify_docker_image,
                     "-l", f"/data/urls_{method.lower()}.txt",
@@ -699,12 +808,15 @@ def detect_kiterunner_methods(
                     "-timeout", str(method_detect_timeout),
                     "-rl", str(method_detect_rate_limit),
                 ]
-
-                if use_proxy:
-                    cmd.extend(["-proxy", "socks5://127.0.0.1:9050"])
+                from helpers.proxy_routing import get_capture_routing
+                _cap_url, _cap_token = get_capture_routing("kiterunner")
+                if _cap_url and _cap_token:
+                    cmd.extend(["-proxy", _cap_url, "-H", f"X-Redamon-Ctx: {_cap_token}"])
 
                 try:
-                    subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+                    if run_tool_container(cmd, tool=_METHOD_PROBE_TOOL,
+                                          timeout=_METHOD_PROBE_TIMEOUT_S).timed_out:
+                        _note_method_probe_cut(method)
 
                     if output_file.exists():
                         with open(output_file, 'r') as f:
@@ -728,10 +840,8 @@ def detect_kiterunner_methods(
                                 except json.JSONDecodeError:
                                     continue
 
-                except subprocess.TimeoutExpired:
-                    print(f"    [!] {method} probe timeout")
                 except Exception as e:
-                    print(f"    [!] {method} probe error: {e}")
+                    print(f"[!][Kiterunner] {method} probe error: {e}")
     finally:
         _cleanup_temp_dir(temp_path)
 
@@ -742,9 +852,9 @@ def detect_kiterunner_methods(
         for m in methods:
             method_counts[m] = method_counts.get(m, 0) + 1
 
-    print(f"    [+] Method detection complete:")
-    print(f"        - Endpoints with multiple methods: {with_multiple}")
-    print(f"        - Method distribution: {method_counts}")
+    print(f"[+][Kiterunner] Method detection complete:")
+    print(f"[+][Kiterunner] Endpoints with multiple methods: {with_multiple}")
+    print(f"[+][Kiterunner] Method distribution: {method_counts}")
 
     return url_methods
 

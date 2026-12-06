@@ -1,0 +1,67 @@
+# RedAmon single-host production overlay
+# ----------------------------------------
+# Layered on top of the base docker-compose.yml so the public host exposes NOTHING
+# off-loopback except what nginx (443/80) proxies. deploy.sh activates it by exporting
+#   COMPOSE_FILE=docker-compose.yml:deploy/single-host/compose/docker-compose.prod.yml
+# before every redamon.sh call, so redamon.sh's bare `docker compose ...` invocations
+# inherit it (redamon.sh is never edited).
+#
+# The `!override` tag REPLACES the base service's `ports:` list instead of merging it,
+# which is how we move 0.0.0.0 publishes onto 127.0.0.1. The base publishes no Kali
+# port: the per-user sandboxes the orchestrator starts publish nothing (only an
+# optional KALI_SANDBOX_PORT_POOL range, on 127.0.0.1; deploy.sh refuses any other
+# bind address), and `deploy.sh revshell-open` forwards that range per engagement.
+#
+# Interpolated vars are exported by deploy.sh (computed from ACCESS_MODE):
+#   NEXT_PUBLIC_AGENT_WS_URL  wss://<domain>/ws/agent | wss://<ip>/ws/agent | ws://.../ws/agent
+#   AGENT_CORS_ORIGINS        https://<domain> | https://<ip> | http://<host>   (never '*')
+#   WEBAPP_NODE_ENV           production   (enables the Secure-cookie patch)
+#   REDAMON_VERSION           image/version stamp (redamon.sh default when blank)
+#
+# WARNING (footgun): these loopback re-binds hold ONLY while this overlay is active.
+# A hand-run bare `docker compose up -d` reloads the base file and republishes
+# 3000/8090 on 0.0.0.0 (and starts the profile-less GVM stack). Never run raw
+# `docker compose up` on the host -- always go through redamon.sh (COMPOSE_FILE sticky).
+
+services:
+  webapp:
+    ports: !override
+      - "127.0.0.1:${WEBAPP_PORT:-3000}:3000"        # off 0.0.0.0; nginx 443 upstream
+    build:
+      args:
+        # Same-origin WS so the browser never targets :8090. NEXT_PUBLIC_* is inlined
+        # by Next.js at build time; the receiving `ARG NEXT_PUBLIC_AGENT_WS_URL` now
+        # lives in the base webapp/Dockerfile (no deploy-time patch), so every build
+        # bakes this correctly.
+        NEXT_PUBLIC_AGENT_WS_URL: "${NEXT_PUBLIC_AGENT_WS_URL:-}"
+        REDAMON_VERSION: "${REDAMON_VERSION:-0.0.0}"
+    environment:
+      NODE_ENV: "${WEBAPP_NODE_ENV:-production}"      # enables the Secure-cookie patch
+      # THIS is the behind-nginx deploy requestMeta.ts documents. nginx pins
+      # X-Forwarded-For to the real peer (snippets/proxy-common.conf), so the
+      # forwarded IP is trustworthy here and nowhere else. Without it every
+      # request looks like 127.0.0.1: the per-IP login lockout key is never
+      # created, and every audit row records an untrusted loopback address.
+      TRUST_PROXY: "true"
+      # The origin a browser would send, port included. nginx forwards
+      # `Host $$host`, which DROPS the port, so on a non-443/80 deploy the
+      # webapp cannot reconstruct its own origin and would reject a same-origin
+      # client as cross-origin. Seeded by deploy.sh from ACCESS_MODE + port.
+      MCP_ALLOWED_ORIGIN: "${MCP_ALLOWED_ORIGIN:-}"
+      # The same origin for the plugin routes' same-origin check. Seeded by deploy.sh.
+      PLUGINS_ALLOWED_ORIGIN: "${PLUGINS_ALLOWED_ORIGIN:-}"
+
+  agent:
+    ports: !override
+      - "127.0.0.1:${AGENT_PORT:-8090}:8080"          # off 0.0.0.0; nginx proxies /ws/* only
+    environment:
+      AGENT_CORS_ORIGINS: "${AGENT_CORS_ORIGINS:-}"   # never '*'
+
+  # Inert on this release: the base only builds the Kali image (profile "tools", no
+  # ports). It stays because deploy.sh ships this overlay from the operator's checkout
+  # onto whatever REPO_BRANCH the server runs, and a base older than per-user sandboxes
+  # runs the shared Kali container with 4444 on 0.0.0.0, which Docker's own iptables
+  # rules open past ufw. `!reset []` (Compose 2.24+, host_bootstrap.sh's floor) drops
+  # every publish of that base instead of merging into its list.
+  kali-sandbox:
+    ports: !reset []

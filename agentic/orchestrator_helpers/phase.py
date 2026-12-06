@@ -9,8 +9,10 @@ from pydantic import ValidationError
 from langchain_core.messages import SystemMessage, HumanMessage
 
 from state import AttackPathClassification
-from prompts import ATTACK_PATH_CLASSIFICATION_PROMPT
+from prompts.classification import build_classification_prompt
 from .json_utils import normalize_content, extract_json
+from .llm_retry import RateLimitWaiter, ainvoke_through_rate_limits, heal_llm_param_error
+from agent_in_the_loop.purpose import llm_purpose
 
 logger = logging.getLogger(__name__)
 
@@ -33,13 +35,14 @@ async def classify_attack_path(
 
     Returns:
         Tuple of (attack_path_type, required_phase, target_host, target_port, target_cves):
-        - attack_path_type: "cve_exploit", "brute_force_credential_guess", or "<term>-unclassified"
+        - attack_path_type: "cve_exploit", "brute_force_credential_guess", "phishing_social_engineering", "denial_of_service", or "<term>-unclassified"
         - required_phase: "informational", "exploitation", or "post_exploitation"
         - target_host: IP or hostname extracted from objective (or None)
         - target_port: port number extracted from objective (or None)
         - target_cves: list of CVE IDs extracted from objective
     """
-    prompt = ATTACK_PATH_CLASSIFICATION_PROMPT.format(objective=objective)
+    prompt = build_classification_prompt(objective)
+    logger.debug(f"Classification prompt ({len(prompt)} chars):\n{prompt}")
 
     messages = [
         SystemMessage(content="You are an attack path classifier. Output only valid JSON."),
@@ -47,10 +50,15 @@ async def classify_attack_path(
     ]
 
     last_error = None
+    healed: set[str] = set()
+    # Its 100 ms backoff suits a bad answer, not a full rate-limit window; one
+    # waiter for every attempt keeps that wait bounded.
+    rate_limits = RateLimitWaiter("classify attack path")
 
     for attempt in range(max_retries):
         try:
-            response = await llm.ainvoke(messages)
+            with llm_purpose("classify", attempt=attempt):
+                response = await ainvoke_through_rate_limits(llm, messages, waiter=rate_limits)
             json_str = extract_json(normalize_content(response.content))
 
             if json_str:
@@ -97,6 +105,27 @@ async def classify_attack_path(
             logger.warning(f"Attempt {attempt + 1}/{max_retries}: {last_error}")
 
         except Exception as e:
+            if getattr(e, "no_retry", False):
+                # An Agent in the Loop step that was not answered: asking again
+                # would wait for the same absent driver. Take the safe default.
+                last_error = f"not retried: {type(e).__name__}"
+                logger.warning(f"Attempt {attempt + 1}/{max_retries}: {last_error}")
+                break
+            # Self-heal (once per param): the model may reject our default
+            # `temperature`/`reasoning_effort` with a permanent 400 (OpenAI
+            # o-series, Bedrock Claude 4.x, Moonshot k3, GLM/Qwen thinking, ...).
+            # This call site runs its own loop instead of retry_llm_call, so heal
+            # here too and retry immediately rather than burning attempts on an
+            # error that will repeat identically.
+            heal = heal_llm_param_error(llm, e, already_healed=frozenset(healed))
+            if heal is not None:
+                llm, heal_key = heal
+                healed.add(heal_key)
+                logger.warning(
+                    f"Attempt {attempt + 1}/{max_retries}: model rejected "
+                    f"`{heal_key}`; retrying without it."
+                )
+                continue
             last_error = f"Unexpected error: {e}"
             logger.warning(f"Attempt {attempt + 1}/{max_retries}: {last_error}")
 

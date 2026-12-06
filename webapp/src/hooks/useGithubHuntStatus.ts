@@ -1,16 +1,11 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
-import type { GithubHuntState, GithubHuntStatus } from '@/lib/recon-types'
+import { useMemo } from 'react'
+import type { GithubHuntState } from '@/lib/recon-types'
+import type { ScanStartError } from '@/lib/scanStartError'
+import { useSingleScan, type SingleScanOptions, type SingleScanSpec } from './useScanActions'
 
-interface UseGithubHuntStatusOptions {
-  projectId: string | null
-  enabled?: boolean
-  pollingInterval?: number
-  onStatusChange?: (status: GithubHuntStatus) => void
-  onComplete?: () => void
-  onError?: (error: string) => void
-}
+type UseGithubHuntStatusOptions = SingleScanOptions
 
 interface UseGithubHuntStatusReturn {
   state: GithubHuntState | null
@@ -19,169 +14,47 @@ interface UseGithubHuntStatusReturn {
   refetch: () => Promise<void>
   startGithubHunt: () => Promise<GithubHuntState | null>
   stopGithubHunt: () => Promise<GithubHuntState | null>
+  pauseGithubHunt: () => Promise<GithubHuntState | null>
+  resumeGithubHunt: () => Promise<GithubHuntState | null>
+  getLastStartError: () => ScanStartError | null
+  /** Why the last status poll failed ("<scan> status unavailable (code · HTTP n)"); null once one succeeds. */
+  statusError: string | null
+  /** Why the last start failed, with its code and status; null once a start begins. */
+  startError: string | null
+  /**
+   * Why the most recent stop/pause/resume failed ("reason (code · HTTP n)"), readable
+   * right after the call resolves to null; the `error` state only lands on the next render.
+   */
+  getLastActionError: () => string | null
 }
 
-const DEFAULT_POLLING_INTERVAL = 5000
-const IDLE_POLLING_INTERVAL = 30000
+const GITHUB_HUNT: SingleScanSpec<'githubHunt'> = {
+  kind: 'githubHunt',
+  segment: 'github-hunt',
+  startFailed: 'Failed to start GitHub Secret Hunt',
+  stopFailed: 'Failed to stop GitHub Secret Hunt',
+  pauseFailed: 'Failed to pause GitHub hunt',
+  resumeFailed: 'Failed to resume GitHub hunt',
+  startThrows: true,
+}
 
-export function useGithubHuntStatus({
-  projectId,
-  enabled = true,
-  pollingInterval = DEFAULT_POLLING_INTERVAL,
-  onStatusChange,
-  onComplete,
-  onError,
-}: UseGithubHuntStatusOptions): UseGithubHuntStatusReturn {
-  const [state, setState] = useState<GithubHuntState | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const previousStatusRef = useRef<GithubHuntStatus | null>(null)
-  const pollingRef = useRef<NodeJS.Timeout | null>(null)
-
-  const onStatusChangeRef = useRef(onStatusChange)
-  const onCompleteRef = useRef(onComplete)
-  const onErrorRef = useRef(onError)
-
-  useEffect(() => {
-    onStatusChangeRef.current = onStatusChange
-    onCompleteRef.current = onComplete
-    onErrorRef.current = onError
-  }, [onStatusChange, onComplete, onError])
-
-  const fetchStatus = useCallback(async () => {
-    if (!projectId) return
-
-    try {
-      const response = await fetch(`/api/github-hunt/${projectId}/status`)
-      if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.error || 'Failed to fetch GitHub hunt status')
-      }
-
-      const data: GithubHuntState = await response.json()
-      setState(data)
-      setError(null)
-
-      if (previousStatusRef.current !== data.status) {
-        onStatusChangeRef.current?.(data.status)
-
-        if (data.status === 'completed') {
-          onCompleteRef.current?.()
-        } else if (data.status === 'error' && data.error) {
-          onErrorRef.current?.(data.error)
-        }
-
-        previousStatusRef.current = data.status
-      }
-
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error'
-      setError(errorMessage)
-    }
-  }, [projectId])
-
-  const startGithubHunt = useCallback(async (): Promise<GithubHuntState | null> => {
-    if (!projectId) return null
-
-    setIsLoading(true)
-    setError(null)
-
-    try {
-      const response = await fetch(`/api/github-hunt/${projectId}/start`, {
-        method: 'POST',
-      })
-
-      if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.error || 'Failed to start GitHub Secret Hunt')
-      }
-
-      const data: GithubHuntState = await response.json()
-      setState(data)
-      previousStatusRef.current = data.status
-      return data
-
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error'
-      setError(errorMessage)
-      onErrorRef.current?.(errorMessage)
-      return null
-
-    } finally {
-      setIsLoading(false)
-    }
-  }, [projectId])
-
-  const stopGithubHunt = useCallback(async (): Promise<GithubHuntState | null> => {
-    if (!projectId) return null
-
-    setIsLoading(true)
-
-    try {
-      const response = await fetch(`/api/github-hunt/${projectId}/stop`, {
-        method: 'POST',
-      })
-
-      if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.error || 'Failed to stop GitHub Secret Hunt')
-      }
-
-      const data: GithubHuntState = await response.json()
-      setState(data)
-      return data
-
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error'
-      setError(errorMessage)
-      return null
-
-    } finally {
-      setIsLoading(false)
-    }
-  }, [projectId])
-
-  // Initial fetch on mount
-  useEffect(() => {
-    if (!projectId || !enabled) {
-      setState(null)
-      return
-    }
-
-    fetchStatus()
-  }, [projectId, enabled, fetchStatus])
-
-  // Smart polling
-  useEffect(() => {
-    if (!projectId || !enabled) return
-
-    if (pollingRef.current) {
-      clearInterval(pollingRef.current)
-      pollingRef.current = null
-    }
-
-    const isRunning = state?.status === 'running' || state?.status === 'starting'
-    const interval = isRunning ? pollingInterval : IDLE_POLLING_INTERVAL
-
-    pollingRef.current = setInterval(fetchStatus, interval)
-
-    return () => {
-      if (pollingRef.current) {
-        clearInterval(pollingRef.current)
-        pollingRef.current = null
-      }
-    }
-  }, [projectId, enabled, pollingInterval, fetchStatus, state?.status])
-
-  return {
-    state,
-    isLoading,
-    error,
-    refetch: fetchStatus,
-    startGithubHunt,
-    stopGithubHunt,
-  }
+/** GitHub Hunt's part of the project's shared scan status (useScanStatus), and its actions. */
+export function useGithubHuntStatus(options: UseGithubHuntStatusOptions): UseGithubHuntStatusReturn {
+  const scan = useSingleScan(GITHUB_HUNT, options)
+  return useMemo(() => ({
+    state: scan.state,
+    isLoading: scan.isLoading,
+    error: scan.error,
+    refetch: scan.refetch,
+    startGithubHunt: scan.start,
+    stopGithubHunt: scan.stop,
+    pauseGithubHunt: scan.pause,
+    resumeGithubHunt: scan.resume,
+    getLastStartError: scan.getLastStartError,
+    statusError: scan.statusError,
+    startError: scan.startError,
+    getLastActionError: scan.getLastActionError,
+  }), [scan])
 }
 
 export default useGithubHuntStatus

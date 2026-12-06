@@ -1,193 +1,193 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
-import type { ReconState, ReconStatus } from '@/lib/recon-types'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReconState } from '@/lib/recon-types'
+import { readScanStartError, scanStartNetworkError, type ScanStartError, type ScanStartLimit } from '@/lib/scanStartError'
+import { formatApiError, readApiError, toApiError } from '@/lib/apiError'
+import { useActionError, useScanPart } from './useScanStatus'
 
 interface UseReconStatusOptions {
   projectId: string | null
   enabled?: boolean
-  pollingInterval?: number // in milliseconds
-  onStatusChange?: (status: ReconStatus) => void
-  onComplete?: () => void
+  /** The poll's pace while a scan works (useScanStatus); the idle pace is fixed. */
+  pollingInterval?: number
+  /** Called with the reason when a start fails. */
   onError?: (error: string) => void
 }
+
+// Memory governor (Part 5): structured limit info from a rejected start.
+// Kept as re-exports for backwards compatibility; the canonical shape now lives
+// in @/lib/scanStartError and carries the HTTP `status` too (Scan Queue Phase 0.2).
+export type ReconStartLimit = ScanStartLimit
+export type ReconStartError = ScanStartError
+
+/**
+ * Scan Timeline: what happens to the graph this scan is about to rebuild.
+ *   'new'       keep it as a saved previous version (frozen before the scan starts)
+ *   'overwrite' discard it, no snapshot kept
+ */
+export type ScanMode = 'new' | 'overwrite'
 
 interface UseReconStatusReturn {
   state: ReconState | null
   isLoading: boolean
   error: string | null
   refetch: () => Promise<void>
-  startRecon: () => Promise<ReconState | null>
+  startRecon: (mode?: ScanMode) => Promise<ReconState | null>
   stopRecon: () => Promise<ReconState | null>
+  pauseRecon: () => Promise<ReconState | null>
+  resumeRecon: () => Promise<ReconState | null>
+  // Synchronously-readable detail of the most recent failed startRecon(), for a
+  // tailored limit modal (read right after startRecon() resolves to null).
+  getLastStartError: () => ReconStartError | null
+  // The same for the most recent failed resumeRecon(): a resume outside the RoE
+  // time window is refused (403) and the scan stays paused.
+  getLastResumeError: () => string | null
 }
 
-const DEFAULT_POLLING_INTERVAL = 5000 // 5 seconds when running
-const IDLE_POLLING_INTERVAL = 30000 // 30 seconds when idle (just to catch external changes)
+/** The text of a failed start, with the code and status that say why. */
+function startErrorText(err: ScanStartError): string {
+  return formatApiError({ reason: err.message, code: err.code, status: err.status ?? 0, upstreamStatus: err.upstreamStatus })
+}
 
+/** The full recon's part of the project's shared scan status (useScanStatus), and its actions. */
 export function useReconStatus({
   projectId,
   enabled = true,
-  pollingInterval = DEFAULT_POLLING_INTERVAL,
-  onStatusChange,
-  onComplete,
+  pollingInterval,
   onError,
 }: UseReconStatusOptions): UseReconStatusReturn {
-  const [state, setState] = useState<ReconState | null>(null)
+  const scan = useScanPart(projectId, 'recon', { enabled, pollingInterval })
+  const { write, reread, beginTransition, endTransition } = scan
+  const [actionError, setActionError] = useActionError(projectId)
   const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const lastStartErrorRef = useRef<ReconStartError | null>(null)
+  const lastResumeErrorRef = useRef<string | null>(null)
 
-  const previousStatusRef = useRef<ReconStatus | null>(null)
-  const pollingRef = useRef<NodeJS.Timeout | null>(null)
-
-  // Store callbacks in refs to avoid recreating fetchStatus
-  const onStatusChangeRef = useRef(onStatusChange)
-  const onCompleteRef = useRef(onComplete)
   const onErrorRef = useRef(onError)
-
   useEffect(() => {
-    onStatusChangeRef.current = onStatusChange
-    onCompleteRef.current = onComplete
     onErrorRef.current = onError
-  }, [onStatusChange, onComplete, onError])
+  }, [onError])
 
-  const fetchStatus = useCallback(async () => {
-    if (!projectId) return
+  /** An action's answer is the recon's state: shown at once, then every scanner is read again. */
+  const settle = useCallback((data: ReconState) => {
+    write(() => data)
+    void reread()
+  }, [write, reread])
 
-    try {
-      const response = await fetch(`/api/recon/${projectId}/status`)
-      if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.error || 'Failed to fetch status')
-      }
-
-      const data: ReconState = await response.json()
-      setState(data)
-      setError(null)
-
-      // Check for status changes
-      if (previousStatusRef.current !== data.status) {
-        onStatusChangeRef.current?.(data.status)
-
-        if (data.status === 'completed') {
-          onCompleteRef.current?.()
-        } else if (data.status === 'error' && data.error) {
-          onErrorRef.current?.(data.error)
-        }
-
-        previousStatusRef.current = data.status
-      }
-
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error'
-      setError(errorMessage)
-    }
-  }, [projectId]) // Only depends on projectId now
-
-  const startRecon = useCallback(async (): Promise<ReconState | null> => {
+  const startRecon = useCallback(async (mode: ScanMode = 'new'): Promise<ReconState | null> => {
     if (!projectId) return null
 
     setIsLoading(true)
-    setError(null)
+    setActionError(null)
+    lastStartErrorRef.current = null
 
     try {
       const response = await fetch(`/api/recon/${projectId}/start`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode }),
       })
 
       if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.error || 'Failed to start recon')
+        // Capture structured limit info (Part 5), the HTTP status and the code
+        // before throwing, so the caller can show a tailored modal and classify
+        // the failure as temporary (queueable) or permanent.
+        lastStartErrorRef.current = await readScanStartError(response, 'Failed to start recon')
+        throw new Error(lastStartErrorRef.current.message)
       }
 
       const data: ReconState = await response.json()
-      setState(data)
-      previousStatusRef.current = data.status
+      settle(data)
       return data
 
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error'
-      setError(errorMessage)
+      if (!lastStartErrorRef.current) lastStartErrorRef.current = scanStartNetworkError(err, 'Failed to start recon')
+      const errorMessage = startErrorText(lastStartErrorRef.current)
+      setActionError(errorMessage)
       onErrorRef.current?.(errorMessage)
       return null
 
     } finally {
       setIsLoading(false)
     }
-  }, [projectId])
+  }, [projectId, settle, setActionError])
 
-  const stopRecon = useCallback(async (): Promise<ReconState | null> => {
+  const getLastStartError = useCallback(() => lastStartErrorRef.current, [])
+  const getLastResumeError = useCallback(() => lastResumeErrorRef.current, [])
+
+  /** Stop and pause hold their optimistic status until the request resolves (Docker's freeze). */
+  const transition = useCallback(async (action: 'stop' | 'pause', shown: string, failure: string): Promise<ReconState | null> => {
     if (!projectId) return null
 
     setIsLoading(true)
+    beginTransition(shown)
 
     try {
-      const response = await fetch(`/api/recon/${projectId}/stop`, {
+      const response = await fetch(`/api/recon/${projectId}/${action}`, {
         method: 'POST',
       })
 
-      if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.error || 'Failed to stop recon')
-      }
+      if (!response.ok) throw await readApiError(response, failure)
 
       const data: ReconState = await response.json()
-      setState(data)
+      settle(data)
       return data
 
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error'
-      setError(errorMessage)
+      setActionError(toApiError(err, failure).message)
+      return null
+
+    } finally {
+      endTransition()
+      setIsLoading(false)
+    }
+  }, [projectId, beginTransition, endTransition, settle, setActionError])
+
+  const stopRecon = useCallback(() => transition('stop', 'stopping', 'Failed to stop recon'), [transition])
+  const pauseRecon = useCallback(() => transition('pause', 'pausing', 'Failed to pause recon'), [transition])
+
+  const resumeRecon = useCallback(async (): Promise<ReconState | null> => {
+    if (!projectId) return null
+
+    setIsLoading(true)
+    lastResumeErrorRef.current = null
+
+    try {
+      const response = await fetch(`/api/recon/${projectId}/resume`, {
+        method: 'POST',
+      })
+
+      if (!response.ok) throw await readApiError(response, 'Failed to resume recon')
+
+      const data: ReconState = await response.json()
+      settle(data)
+      return data
+
+    } catch (err) {
+      const errorMessage = toApiError(err, 'Failed to resume recon').message
+      lastResumeErrorRef.current = errorMessage
+      setActionError(errorMessage)
       return null
 
     } finally {
       setIsLoading(false)
     }
-  }, [projectId])
+  }, [projectId, settle, setActionError])
 
-  // Initial fetch on mount
-  useEffect(() => {
-    if (!projectId || !enabled) {
-      setState(null)
-      return
-    }
-
-    // Initial fetch only
-    fetchStatus()
-  }, [projectId, enabled, fetchStatus])
-
-  // Smart polling - only poll frequently when recon is running
-  useEffect(() => {
-    if (!projectId || !enabled) return
-
-    // Clear any existing polling
-    if (pollingRef.current) {
-      clearInterval(pollingRef.current)
-      pollingRef.current = null
-    }
-
-    const isRunning = state?.status === 'running' || state?.status === 'starting'
-
-    // Use shorter interval when running, longer when idle
-    const interval = isRunning ? pollingInterval : IDLE_POLLING_INTERVAL
-
-    pollingRef.current = setInterval(fetchStatus, interval)
-
-    return () => {
-      if (pollingRef.current) {
-        clearInterval(pollingRef.current)
-        pollingRef.current = null
-      }
-    }
-  }, [projectId, enabled, pollingInterval, fetchStatus, state?.status])
-
-  return {
-    state,
+  const error = actionError ?? scan.statusError
+  return useMemo(() => ({
+    state: scan.data,
     isLoading,
     error,
-    refetch: fetchStatus,
+    refetch: scan.refetch,
     startRecon,
     stopRecon,
-  }
+    pauseRecon,
+    resumeRecon,
+    getLastStartError,
+    getLastResumeError,
+  }), [scan.data, isLoading, error, scan.refetch, startRecon, stopRecon, pauseRecon, resumeRecon, getLastStartError, getLastResumeError])
 }
 
 export default useReconStatus

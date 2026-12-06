@@ -1,33 +1,62 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, Globe } from 'lucide-react'
-import { Toggle } from '@/components/ui'
+import { ChevronDown, Globe, Play } from 'lucide-react'
+import { Toggle, WikiInfoButton } from '@/components/ui'
 import type { Project } from '@prisma/client'
 import styles from '../ProjectForm.module.css'
+import { NodeInfoTooltip } from '../NodeInfoTooltip'
 import { TimeEstimate } from '../TimeEstimate'
+import { FileImportButton } from '../FileImportButton'
+import { RegistryFields } from '../RegistryFields'
+import { AiToggleLabel } from '../AiToggleLabel'
+import { JevEngineControl } from '../JevEngineControl'
+import { useHasJevProvider } from '@/hooks/useHasJevProvider'
 
 type FormData = Omit<Project, 'id' | 'userId' | 'createdAt' | 'updatedAt' | 'user'>
 
 interface HttpxSectionProps {
   data: FormData
   updateField: <K extends keyof FormData>(field: K, value: FormData[K]) => void
+  onRun?: () => void
 }
 
-export function HttpxSection({ data, updateField }: HttpxSectionProps) {
+export function HttpxSection({ data, updateField, onRun }: HttpxSectionProps) {
   const [isOpen, setIsOpen] = useState(true)
+  const jevStatus = useHasJevProvider()
 
   return (
-    <div className={styles.section}>
+    <div className={`${styles.section} ${styles.formSkin}`}>
       <div className={styles.sectionHeader} onClick={() => setIsOpen(!isOpen)}>
         <h2 className={styles.sectionTitle}>
           <Globe size={16} />
           httpx HTTP Probing
+          <NodeInfoTooltip section="Httpx" />
+          <WikiInfoButton target="Httpx" />
+          <span className={styles.badgeActive}>Active</span>
         </h2>
-        <ChevronDown
-          size={16}
-          className={`${styles.sectionIcon} ${isOpen ? styles.sectionIconOpen : ''}`}
-        />
+        <div className={styles.sectionHeaderRight}>
+          {onRun && data.httpxEnabled && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onRun() }}
+              className={styles.runPartialButton}
+              title="Run httpx HTTP Probing"
+            >
+              <Play size={10} /> Run partial recon
+            </button>
+          )}
+          <div onClick={(e) => e.stopPropagation()}>
+            <Toggle
+              checked={data.httpxEnabled}
+              onChange={(checked) => updateField('httpxEnabled', checked)}
+            />
+          </div>
+          <ChevronDown
+            size={16}
+            className={`${styles.sectionIcon} ${isOpen ? styles.sectionIconOpen : ''}`}
+          />
+        </div>
       </div>
 
       {isOpen && (
@@ -35,6 +64,8 @@ export function HttpxSection({ data, updateField }: HttpxSectionProps) {
           <p className={styles.sectionDescription}>
             HTTP probing and fingerprinting using httpx. Validates live web services, extracts metadata like server headers, technologies, and TLS certificates. Integrates Wappalyzer for comprehensive technology detection.
           </p>
+          {data.httpxEnabled && (
+          <>
           <div className={styles.fieldRow}>
             <div className={styles.fieldGroup}>
               <label className={styles.fieldLabel}>Threads</label>
@@ -117,7 +148,7 @@ export function HttpxSection({ data, updateField }: HttpxSectionProps) {
 
           <div className={styles.subSection}>
             <h3 className={styles.subSectionTitle}>Response Probe Options</h3>
-            <p className={styles.fieldHint} style={{ marginBottom: '0.5rem' }}>Extract data from HTTP responses for analysis</p>
+            <p className={styles.fieldHint}>Extract data from HTTP responses for analysis</p>
             <div className={styles.toggleRow}>
               <div>
                 <span className={styles.toggleLabel}>Status Code</span>
@@ -260,7 +291,7 @@ export function HttpxSection({ data, updateField }: HttpxSectionProps) {
             <div className={styles.toggleRow}>
               <div>
                 <span className={styles.toggleLabel}>TLS Information</span>
-                <p className={styles.toggleDescription}>Certificate issuer, expiry, and cipher suite details</p>
+                <p className={styles.toggleDescription}>Also probes the hostnames each TLS certificate lists (-tls-probe). Forced off in IP mode and while RoE excluded hosts are set, since those names can be excluded or off the target list.</p>
               </div>
               <Toggle
                 checked={data.httpxProbeTlsInfo}
@@ -281,7 +312,7 @@ export function HttpxSection({ data, updateField }: HttpxSectionProps) {
 
           <div className={styles.subSection}>
             <h3 className={styles.subSectionTitle}>Fingerprinting</h3>
-            <p className={styles.fieldHint} style={{ marginBottom: '0.5rem' }}>Unique identifiers for matching similar servers/services</p>
+            <p className={styles.fieldHint}>Unique identifiers for matching similar servers/services</p>
             <div className={styles.toggleRow}>
               <div>
                 <span className={styles.toggleLabel}>Favicon Hash</span>
@@ -320,6 +351,53 @@ export function HttpxSection({ data, updateField }: HttpxSectionProps) {
           </div>
 
           <div className={styles.subSection}>
+            <h3 className={styles.subSectionTitle}>AI Surface Recon</h3>
+            <p className={styles.fieldHint}>
+              Annotate captured response data against AI vendor catalogues. All hooks are passive (no extra HTTP traffic) and write to BaseURL.is_ai_framework_detected / ai_framework_name / ai_frontend_product_guess.
+            </p>
+            <div className={styles.toggleRow}>
+              <div>
+                <span className={styles.toggleLabel}>AI Header Signatures</span>
+                <p className={styles.toggleDescription}>Regex response headers for AI runtime / framework / proxy / SDK-client markers (x-vllm-*, anthropic-ratelimit-*, x-langchain-*, x-litellm-*, cf-aig-*, x-mcp-*, …).</p>
+              </div>
+              <Toggle
+                checked={data.httpProbeAiHeaderScanEnabled ?? true}
+                onChange={(checked) => updateField('httpProbeAiHeaderScanEnabled', checked)}
+              />
+            </div>
+            <div className={styles.toggleRow}>
+              <div>
+                <span className={styles.toggleLabel}>AI Favicon Hash Lookup</span>
+                <p className={styles.toggleDescription}>Match captured favicon MMH3 hash against the AI frontend catalogue (Open WebUI, LibreChat, Flowise, Dify, Gradio, Streamlit, ComfyUI, …). Requires Favicon Hash above to be enabled.</p>
+              </div>
+              <Toggle
+                checked={data.httpProbeAiFaviconHashEnabled ?? true}
+                onChange={(checked) => updateField('httpProbeAiFaviconHashEnabled', checked)}
+              />
+            </div>
+            <div className={styles.toggleRow}>
+              <div>
+                <span className={styles.toggleLabel}>AI Title Regex</span>
+                <p className={styles.toggleDescription}>Match page title against AI frontend product names. Same products as the favicon catalogue; the title hit fills ai_frontend_product_guess when the favicon hash is unknown.</p>
+              </div>
+              <Toggle
+                checked={data.httpProbeAiTitleDetectionEnabled ?? true}
+                onChange={(checked) => updateField('httpProbeAiTitleDetectionEnabled', checked)}
+              />
+            </div>
+            <div className={styles.toggleRow}>
+              <div>
+                <span className={styles.toggleLabel}>AI Wappalyzer Fingerprints</span>
+                <p className={styles.toggleDescription}>Local fingerprint additions for AI frameworks (LangChain JS marker, vLLM cookie, TGI route, …). Rides the existing Wappalyzer pass; no extra requests.</p>
+              </div>
+              <Toggle
+                checked={data.httpProbeAiWappalyzerEnabled ?? true}
+                onChange={(checked) => updateField('httpProbeAiWappalyzerEnabled', checked)}
+              />
+            </div>
+          </div>
+
+          <div className={styles.subSection}>
             <h3 className={styles.subSectionTitle}>Response Data</h3>
             <div className={styles.toggleRow}>
               <div>
@@ -344,27 +422,67 @@ export function HttpxSection({ data, updateField }: HttpxSectionProps) {
           </div>
 
           <div className={styles.subSection}>
+            <h3 className={styles.subSectionTitle}>Page Type (Jev)</h3>
+            <div className={styles.toggleRow} style={{ alignItems: 'center', gap: 'var(--space-2)' }}>
+              <AiToggleLabel
+                label="Label page types with Jev"
+                tooltip={
+                  'Labels each probed URL as an app, a login wall, a parked domain, a default install ' +
+                  'page, a placeholder or an error page. Jev labels every page and an unsure answer ' +
+                  'is "app"; a deterministic pre-filter supplies the label only where Jev gives no ' +
+                  'answer. Reads the response body when Include Response Body is on, else the title ' +
+                  'and size. The label is written onto the Endpoint in the graph (page_class); what ' +
+                  'gets scanned does not change. Same switch as in the Target tab AI panel. ' +
+                  (!data.aiInPipeline ? 'Enable "AI in Pipeline" in the Target tab to use this.' : '')
+                }
+              />
+              <JevEngineControl
+                variant="jevOnly"
+                value={data.httpxJevPageType}
+                enabled={data.aiInPipeline}
+                jevStatus={jevStatus}
+                disabledHint='Enable "AI in Pipeline" in the Target tab to turn this on.'
+                onSelect={(on) => updateField('httpxJevPageType', on)}
+              />
+            </div>
+          </div>
+
+          <div className={styles.subSection}>
             <h3 className={styles.subSectionTitle}>Custom Paths & Headers</h3>
             <div className={styles.fieldGroup}>
               <label className={styles.fieldLabel}>Additional Paths to Probe</label>
-              <textarea
-                className="textarea"
-                value={data.httpxPaths.join('\n')}
-                onChange={(e) => updateField('httpxPaths', e.target.value.split('\n').filter(Boolean))}
-                placeholder="/robots.txt&#10;/.well-known/security.txt&#10;/sitemap.xml"
-                rows={3}
-              />
+              <div className={styles.fileImportWrap}>
+                <textarea
+                  className="textarea"
+                  value={(data.httpxPaths ?? []).join('\n')}
+                  onChange={(e) => updateField('httpxPaths', e.target.value.split('\n').filter(Boolean))}
+                  placeholder="/robots.txt&#10;/.well-known/security.txt&#10;/sitemap.xml"
+                  rows={3}
+                />
+                <FileImportButton
+                  variant="textarea"
+                  fieldName="paths"
+                  onImport={(values) => updateField('httpxPaths', values)}
+                />
+              </div>
               <span className={styles.fieldHint}>Probe these paths on each host (in addition to root)</span>
             </div>
             <div className={styles.fieldGroup}>
               <label className={styles.fieldLabel}>Custom Headers</label>
-              <textarea
-                className="textarea"
-                value={data.httpxCustomHeaders.join('\n')}
-                onChange={(e) => updateField('httpxCustomHeaders', e.target.value.split('\n').filter(Boolean))}
-                placeholder="User-Agent: CustomAgent/1.0&#10;Authorization: Bearer token"
-                rows={3}
-              />
+              <div className={styles.fileImportWrap}>
+                <textarea
+                  className="textarea"
+                  value={(data.httpxCustomHeaders ?? []).join('\n')}
+                  onChange={(e) => updateField('httpxCustomHeaders', e.target.value.split('\n').filter(Boolean))}
+                  placeholder="User-Agent: CustomAgent/1.0&#10;Authorization: Bearer token"
+                  rows={3}
+                />
+                <FileImportButton
+                  variant="textarea"
+                  fieldName="headers"
+                  onImport={(values) => updateField('httpxCustomHeaders', values)}
+                />
+              </div>
               <span className={styles.fieldHint}>Browser-like headers help avoid WAF/bot detection</span>
             </div>
           </div>
@@ -373,24 +491,38 @@ export function HttpxSection({ data, updateField }: HttpxSectionProps) {
             <h3 className={styles.subSectionTitle}>Status Code Filters</h3>
             <div className={styles.fieldGroup}>
               <label className={styles.fieldLabel}>Match Status Codes</label>
-              <input
-                type="text"
-                className="textInput"
-                value={data.httpxMatchCodes.join(', ')}
-                onChange={(e) => updateField('httpxMatchCodes', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
-                placeholder="200, 301, 302 (empty = all)"
-              />
+              <div className={styles.fileImportWrap}>
+                <input
+                  type="text"
+                  className="textInput"
+                  value={(data.httpxMatchCodes ?? []).join(', ')}
+                  onChange={(e) => updateField('httpxMatchCodes', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
+                  placeholder="200, 301, 302 (empty = all)"
+                />
+                <FileImportButton
+                  fieldName="status codes"
+                  validator={(t) => /^\d+$/.test(t)}
+                  onImport={(values) => updateField('httpxMatchCodes', values)}
+                />
+              </div>
               <span className={styles.fieldHint}>Whitelist: only include hosts returning these codes</span>
             </div>
             <div className={styles.fieldGroup}>
               <label className={styles.fieldLabel}>Filter Status Codes</label>
-              <input
-                type="text"
-                className="textInput"
-                value={data.httpxFilterCodes.join(', ')}
-                onChange={(e) => updateField('httpxFilterCodes', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
-                placeholder="404, 503"
-              />
+              <div className={styles.fileImportWrap}>
+                <input
+                  type="text"
+                  className="textInput"
+                  value={(data.httpxFilterCodes ?? []).join(', ')}
+                  onChange={(e) => updateField('httpxFilterCodes', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
+                  placeholder="404, 503"
+                />
+                <FileImportButton
+                  fieldName="status codes"
+                  validator={(t) => /^\d+$/.test(t)}
+                  onImport={(values) => updateField('httpxFilterCodes', values)}
+                />
+              </div>
               <span className={styles.fieldHint}>Blacklist: exclude hosts returning these codes</span>
             </div>
           </div>
@@ -511,7 +643,7 @@ export function HttpxSection({ data, updateField }: HttpxSectionProps) {
                     type="number"
                     className="textInput"
                     value={data.bannerGrabMaxLength}
-                    onChange={(e) => updateField('bannerGrabMaxLength', parseInt(e.target.value) || 500)}
+                    onChange={(e) => updateField('bannerGrabMaxLength', parseInt(e.target.value) || 1000)}
                     min={100}
                     max={5000}
                   />
@@ -520,16 +652,16 @@ export function HttpxSection({ data, updateField }: HttpxSectionProps) {
               </div>
             )}
           </div>
+          </>
+          )}
 
-          <div className={styles.fieldGroup}>
-            <label className={styles.fieldLabel}>Docker Image</label>
-            <input
-              type="text"
-              className="textInput"
-              value={data.httpxDockerImage}
-              disabled
-            />
-          </div>
+          <RegistryFields
+            keys={['wappalyzerNpmVersion']}
+            data={data}
+            updateField={updateField}
+            title="Advanced"
+            description="Settings this tool accepts that have no dedicated control. Bounds, options and descriptions come from the settings registry, so they are the same ones the API enforces."
+          />
         </div>
       )}
     </div>

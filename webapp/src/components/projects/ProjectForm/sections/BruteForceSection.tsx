@@ -1,8 +1,8 @@
 'use client'
 
-import { useState } from 'react'
-import { ChevronDown, KeyRound } from 'lucide-react'
 import type { Project } from '@prisma/client'
+import { Toggle } from '@/components/ui/Toggle/Toggle'
+import { WikiInfoButton } from '@/components/ui/WikiInfoButton'
 import styles from '../ProjectForm.module.css'
 
 type FormData = Omit<Project, 'id' | 'userId' | 'createdAt' | 'updatedAt' | 'user'>
@@ -12,14 +12,15 @@ interface HydraSectionProps {
   updateField: <K extends keyof FormData>(field: K, value: FormData[K]) => void
 }
 
-export function HydraSection({ data, updateField }: HydraSectionProps) {
-  const [isOpen, setIsOpen] = useState(true)
+// Hydra's -e flags, stored concatenated in hydraExtraChecks.
+const EXTRA_CHECKS = [
+  { flag: 'n', label: 'Null/empty password (n)' },
+  { flag: 's', label: 'Username as password (s)' },
+  { flag: 'r', label: 'Reversed username (r)' },
+]
 
-  // Parse extra checks string into individual flags
+export function HydraSection({ data, updateField }: HydraSectionProps) {
   const extraChecks = (data.hydraExtraChecks ?? 'nsr') as string
-  const hasNull = extraChecks.includes('n')
-  const hasLoginAsPass = extraChecks.includes('s')
-  const hasReversed = extraChecks.includes('r')
 
   const toggleExtraCheck = (flag: string) => {
     let current = extraChecks
@@ -32,180 +33,130 @@ export function HydraSection({ data, updateField }: HydraSectionProps) {
   }
 
   return (
-    <div className={styles.section}>
-      <div className={styles.sectionHeader} onClick={() => setIsOpen(!isOpen)}>
-        <h2 className={styles.sectionTitle}>
-          <KeyRound size={16} />
-          Hydra Brute Force
-        </h2>
-        <ChevronDown
-          size={16}
-          className={`${styles.sectionIcon} ${isOpen ? styles.sectionIconOpen : ''}`}
-        />
+    <div className={styles.skillSettings}>
+      <div className={styles.skillSettingsHead}>
+        <p className={styles.sectionDescription}>
+          Configure THC Hydra credential testing settings. Hydra supports 50+ protocols
+          including SSH, FTP, RDP, SMB, HTTP forms, databases, and more.
+        </p>
+        <WikiInfoButton target="https://github.com/samugit83/redamon/wiki/Project-Settings-Reference#hydra-credential-testing" title="Open Hydra wiki section" />
       </div>
 
-      {isOpen && (
-        <div className={styles.sectionContent}>
-          <p className={styles.sectionDescription}>
-            Configure THC Hydra brute force password cracking settings. Hydra supports 50+ protocols
-            including SSH, FTP, RDP, SMB, HTTP forms, databases, and more.
-          </p>
-
-          {/* Enabled Toggle */}
-          <div className={styles.fieldRow}>
-            <div className={styles.fieldGroup}>
-              <label className={styles.fieldLabel}>
-                <input
-                  type="checkbox"
-                  checked={data.hydraEnabled ?? true}
-                  onChange={(e) => updateField('hydraEnabled', e.target.checked)}
-                  style={{ marginRight: '8px' }}
-                />
-                Hydra Enabled
-              </label>
-              <span className={styles.fieldHint}>
-                Enable Hydra brute force tool for exploitation and post-exploitation phases.
-              </span>
-            </div>
-          </div>
-
-          {(data.hydraEnabled ?? true) && (
-            <>
-              {/* Threads + Wait Between Connections */}
-              <div className={styles.fieldRow}>
-                <div className={styles.fieldGroup}>
-                  <label className={styles.fieldLabel}>Threads (-t)</label>
-                  <input
-                    type="number"
-                    className="textInput"
-                    value={data.hydraThreads ?? 16}
-                    onChange={(e) => updateField('hydraThreads', parseInt(e.target.value) || 16)}
-                    min={1}
-                    max={64}
-                  />
-                  <span className={styles.fieldHint}>
-                    Parallel connections per target. SSH max 4, RDP max 1. Default: 16.
-                  </span>
-                </div>
-                <div className={styles.fieldGroup}>
-                  <label className={styles.fieldLabel}>Wait Between Connections (-W)</label>
-                  <input
-                    type="number"
-                    className="textInput"
-                    value={data.hydraWaitBetweenConnections ?? 0}
-                    onChange={(e) => updateField('hydraWaitBetweenConnections', parseInt(e.target.value) || 0)}
-                    min={0}
-                    max={300}
-                  />
-                  <span className={styles.fieldHint}>
-                    Seconds between each connection per task. 0 = no delay.
-                  </span>
-                </div>
-              </div>
-
-              {/* Connection Timeout + Max Wordlist Attempts */}
-              <div className={styles.fieldRow}>
-                <div className={styles.fieldGroup}>
-                  <label className={styles.fieldLabel}>Connection Timeout (-w)</label>
-                  <input
-                    type="number"
-                    className="textInput"
-                    value={data.hydraConnectionTimeout ?? 32}
-                    onChange={(e) => updateField('hydraConnectionTimeout', parseInt(e.target.value) || 32)}
-                    min={5}
-                    max={120}
-                  />
-                  <span className={styles.fieldHint}>
-                    Max seconds to wait for a response from the target. Default: 32.
-                  </span>
-                </div>
-                <div className={styles.fieldGroup}>
-                  <label className={styles.fieldLabel}>Max Wordlist Attempts</label>
-                  <input
-                    type="number"
-                    className="textInput"
-                    value={data.hydraMaxWordlistAttempts ?? 3}
-                    onChange={(e) => updateField('hydraMaxWordlistAttempts', parseInt(e.target.value) || 3)}
-                    min={1}
-                    max={10}
-                  />
-                  <span className={styles.fieldHint}>
-                    How many wordlist strategies to try before giving up.
-                  </span>
-                </div>
-              </div>
-
-              {/* Stop On First Found + Verbose */}
-              <div className={styles.fieldRow}>
-                <div className={styles.fieldGroup}>
-                  <label className={styles.fieldLabel}>
-                    <input
-                      type="checkbox"
-                      checked={data.hydraStopOnFirstFound ?? true}
-                      onChange={(e) => updateField('hydraStopOnFirstFound', e.target.checked)}
-                      style={{ marginRight: '8px' }}
-                    />
-                    Stop On First Found (-f)
-                  </label>
-                  <span className={styles.fieldHint}>
-                    Stop immediately when valid credentials are found.
-                  </span>
-                </div>
-                <div className={styles.fieldGroup}>
-                  <label className={styles.fieldLabel}>
-                    <input
-                      type="checkbox"
-                      checked={data.hydraVerbose ?? true}
-                      onChange={(e) => updateField('hydraVerbose', e.target.checked)}
-                      style={{ marginRight: '8px' }}
-                    />
-                    Verbose Output (-V)
-                  </label>
-                  <span className={styles.fieldHint}>
-                    Show each login attempt in output for progress tracking.
-                  </span>
-                </div>
-              </div>
-
-              {/* Extra Password Checks */}
-              <div className={styles.fieldRow}>
-                <div className={styles.fieldGroup}>
-                  <label className={styles.fieldLabel}>Extra Password Checks (-e)</label>
-                  <div style={{ display: 'flex', gap: '16px', marginTop: '4px' }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
-                      <input
-                        type="checkbox"
-                        checked={hasNull}
-                        onChange={() => toggleExtraCheck('n')}
-                      />
-                      Null/empty password (n)
-                    </label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
-                      <input
-                        type="checkbox"
-                        checked={hasLoginAsPass}
-                        onChange={() => toggleExtraCheck('s')}
-                      />
-                      Username as password (s)
-                    </label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
-                      <input
-                        type="checkbox"
-                        checked={hasReversed}
-                        onChange={() => toggleExtraCheck('r')}
-                      />
-                      Reversed username (r)
-                    </label>
-                  </div>
-                  <span className={styles.fieldHint}>
-                    Additional password variations tried before the wordlist. Common quick wins.
-                  </span>
-                </div>
-              </div>
-            </>
-          )}
+      {/* Threads + Wait Between Connections */}
+      <div className={styles.fieldRow}>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Threads (-t)</label>
+          <input
+            type="number"
+            className="textInput"
+            value={data.hydraThreads ?? 16}
+            onChange={(e) => updateField('hydraThreads', parseInt(e.target.value) || 16)}
+            min={1}
+            max={64}
+          />
+          <span className={styles.fieldHint}>
+            Parallel connections per target. SSH max 4, RDP max 1. Default: 16.
+          </span>
         </div>
-      )}
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Wait Between Connections (-W)</label>
+          <input
+            type="number"
+            className="textInput"
+            value={data.hydraWaitBetweenConnections ?? 0}
+            onChange={(e) => updateField('hydraWaitBetweenConnections', parseInt(e.target.value) || 0)}
+            min={0}
+            max={300}
+          />
+          <span className={styles.fieldHint}>
+            Seconds between each connection per task. 0 = no delay.
+          </span>
+        </div>
+      </div>
+
+      {/* Connection Timeout + Max Wordlist Attempts */}
+      <div className={styles.fieldRow}>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Connection Timeout (-w)</label>
+          <input
+            type="number"
+            className="textInput"
+            value={data.hydraConnectionTimeout ?? 32}
+            onChange={(e) => updateField('hydraConnectionTimeout', parseInt(e.target.value) || 32)}
+            min={5}
+            max={120}
+          />
+          <span className={styles.fieldHint}>
+            Max seconds to wait for a response from the target. Default: 32.
+          </span>
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel}>Max Wordlist Attempts</label>
+          <input
+            type="number"
+            className="textInput"
+            value={data.hydraMaxWordlistAttempts ?? 3}
+            onChange={(e) => updateField('hydraMaxWordlistAttempts', parseInt(e.target.value) || 3)}
+            min={1}
+            max={10}
+          />
+          <span className={styles.fieldHint}>
+            How many wordlist strategies to try before giving up.
+          </span>
+        </div>
+      </div>
+
+      <div>
+        <div className={styles.toggleRow}>
+          <div>
+            <span className={styles.toggleLabel}>Stop On First Found (-f)</span>
+            <p className={styles.toggleDescription}>
+              Stop immediately when valid credentials are found.
+            </p>
+          </div>
+          <Toggle
+            checked={data.hydraStopOnFirstFound ?? true}
+            onChange={(checked) => updateField('hydraStopOnFirstFound', checked)}
+            aria-label="Stop On First Found (-f)"
+          />
+        </div>
+        <div className={styles.toggleRow}>
+          <div>
+            <span className={styles.toggleLabel}>Verbose Output (-V)</span>
+            <p className={styles.toggleDescription}>
+              Show each login attempt in output for progress tracking.
+            </p>
+          </div>
+          <Toggle
+            checked={data.hydraVerbose ?? true}
+            onChange={(checked) => updateField('hydraVerbose', checked)}
+            aria-label="Verbose Output (-V)"
+          />
+        </div>
+      </div>
+
+      <div className={styles.fieldGroup}>
+        <span className={styles.fieldLabel}>Extra Password Checks (-e)</span>
+        <div className={styles.chipGroup} role="group" aria-label="Extra Password Checks (-e)">
+          {EXTRA_CHECKS.map(check => {
+            const on = extraChecks.includes(check.flag)
+            return (
+              <button
+                key={check.flag}
+                type="button"
+                aria-pressed={on}
+                className={`${styles.chip} ${on ? styles.chipOn : ''}`}
+                onClick={() => toggleExtraCheck(check.flag)}
+              >
+                {check.label}
+              </button>
+            )
+          })}
+        </div>
+        <span className={styles.fieldHint}>
+          Additional password variations tried before the wordlist. Common quick wins.
+        </span>
+      </div>
     </div>
   )
 }

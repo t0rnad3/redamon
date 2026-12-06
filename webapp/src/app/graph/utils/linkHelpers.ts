@@ -1,13 +1,13 @@
 import { GraphLink, GraphNode } from '../types'
 import { LINK_COLORS, LINK_SIZES, CHAIN_SESSION_COLORS } from '../config'
 
-/** Sequential flow links — animated directional particles */
+/** Sequential flow links - animated directional particles */
 const CHAIN_FLOW_TYPES = new Set([
   'HAS_STEP', 'NEXT_STEP', 'PRODUCED', 'FAILED_WITH', 'LED_TO', 'DECISION_PRECEDED',
   'CHAIN_TARGETS',
 ])
 
-/** Bridge links to recon graph — static, no animation */
+/** Bridge links to recon graph - static, no animation */
 const CHAIN_BRIDGE_TYPES = new Set([
   'STEP_TARGETED', 'STEP_EXPLOITED', 'STEP_IDENTIFIED',
   'FOUND_ON', 'FINDING_RELATES_CVE', 'CREDENTIAL_FOR',
@@ -46,14 +46,26 @@ export const isLinkConnectedToNode = (link: GraphLink, nodeId: string): boolean 
   return sourceId === nodeId || targetId === nodeId
 }
 
+/** A ChainFinding to the agent's own Vulnerability it promoted to or re-saw: drawn in the chain-link colour. */
+export const isEvidencesLink = (link: GraphLink): boolean => link.type === 'EVIDENCES'
+
 /**
  * Get link color based on selection state
  */
 export const getLinkColor = (link: GraphLink, selectedNodeId?: string): string => {
-  if (!selectedNodeId) return LINK_COLORS.default
+  const rest = isEvidencesLink(link) ? LINK_COLORS.chainLink : LINK_COLORS.default
+  if (!selectedNodeId) return rest
   return isLinkConnectedToNode(link, selectedNodeId)
     ? LINK_COLORS.highlighted
-    : LINK_COLORS.default
+    : rest
+}
+
+/**
+ * Get link color for the 2D canvas: unselected links are dimmed on the dark background
+ */
+export const getLinkColor2D = (link: GraphLink, selectedNodeId: string | undefined, isDark: boolean): string => {
+  const color = getLinkColor(link, selectedNodeId)
+  return isDark && color === LINK_COLORS.default ? LINK_COLORS.defaultDark2D : color
 }
 
 /**
@@ -82,33 +94,43 @@ export const getLinkWidth3D = (link: GraphLink, selectedNodeId?: string): number
  * Get particle width based on selection state and chain flow membership
  */
 export const getParticleWidth = (link: GraphLink, selectedNodeId?: string): number => {
-  if (isChainFlowLink(link)) return 3
   if (!selectedNodeId) return 0
-  return isLinkConnectedToNode(link, selectedNodeId) ? LINK_SIZES.particleWidth : 0
+  if (!isLinkConnectedToNode(link, selectedNodeId)) return 0
+  return isChainFlowLink(link) ? 3 : LINK_SIZES.particleWidth
 }
 
 /**
  * Get particle count based on selection state and chain flow membership
  */
 export const getParticleCount = (link: GraphLink, selectedNodeId?: string): number => {
-  if (isChainFlowLink(link)) return 4
   if (!selectedNodeId) return 0
-  return isLinkConnectedToNode(link, selectedNodeId) ? LINK_SIZES.particleCount : 0
+  if (!isLinkConnectedToNode(link, selectedNodeId)) return 0
+  return isChainFlowLink(link) ? 4 : LINK_SIZES.particleCount
 }
 
 /**
- * Get particle speed — faster for chain flow links
+ * Get particle speed - faster for chain flow links
  */
 export const getParticleSpeed = (link: GraphLink): number => {
   return isChainFlowLink(link) ? 0.012 : 0.004
 }
 
 /**
- * Get particle color — grey for chain flow links, blue for selection highlights
+ * Check if a chain link belongs to the active chain (by inspecting its source/target nodes)
  */
-export const getParticleColor = (link: GraphLink): string => {
+const isLinkInActiveChain = (link: GraphLink, activeChainId?: string): boolean => {
+  if (!activeChainId) return false
+  const source = typeof link.source === 'string' ? null : link.source
+  const target = typeof link.target === 'string' ? null : link.target
+  return (source?.properties?.chain_id === activeChainId) || (target?.properties?.chain_id === activeChainId)
+}
+
+/**
+ * Get particle color - bright grey for active chain, dark grey for inactive, blue for selection highlights
+ */
+export const getParticleColor = (link: GraphLink, activeChainId?: string): string => {
   if (isChainFlowLink(link)) {
-    return CHAIN_SESSION_COLORS.inactive // always grey
+    return isLinkInActiveChain(link, activeChainId) ? '#9ca3af' : '#2d3748'
   }
   return LINK_COLORS.particle
 }

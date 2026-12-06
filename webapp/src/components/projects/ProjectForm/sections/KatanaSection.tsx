@@ -1,33 +1,58 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, Bug } from 'lucide-react'
-import { Toggle } from '@/components/ui'
+import { Bug, ChevronDown, Play } from 'lucide-react'
+import { Toggle, WikiInfoButton } from '@/components/ui'
 import type { Project } from '@prisma/client'
 import styles from '../ProjectForm.module.css'
+import { NodeInfoTooltip } from '../NodeInfoTooltip'
 import { TimeEstimate } from '../TimeEstimate'
+import { FileImportButton } from '../FileImportButton'
+import { numericDefault } from '../formDefaults'
 
 type FormData = Omit<Project, 'id' | 'userId' | 'createdAt' | 'updatedAt' | 'user'>
 
 interface KatanaSectionProps {
   data: FormData
   updateField: <K extends keyof FormData>(field: K, value: FormData[K]) => void
+  onRun?: () => void
 }
 
-export function KatanaSection({ data, updateField }: KatanaSectionProps) {
+export function KatanaSection({ data, updateField, onRun }: KatanaSectionProps) {
   const [isOpen, setIsOpen] = useState(true)
 
   return (
-    <div className={styles.section}>
+    <div className={`${styles.section} ${styles.formSkin}`}>
       <div className={styles.sectionHeader} onClick={() => setIsOpen(!isOpen)}>
         <h2 className={styles.sectionTitle}>
           <Bug size={16} />
           Katana Web Crawler (DAST)
+          <NodeInfoTooltip section="Katana" />
+          <WikiInfoButton target="Katana" />
+          <span className={styles.badgeActive}>Active</span>
         </h2>
-        <ChevronDown
-          size={16}
-          className={`${styles.sectionIcon} ${isOpen ? styles.sectionIconOpen : ''}`}
-        />
+        <div className={styles.sectionHeaderRight}>
+          {onRun && data.katanaEnabled && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onRun() }}
+              className={styles.runPartialButton}
+              title="Run Katana Web Crawler"
+            >
+              <Play size={10} /> Run partial recon
+            </button>
+          )}
+          <div onClick={(e) => e.stopPropagation()}>
+            <Toggle
+              checked={data.katanaEnabled}
+              onChange={(checked) => updateField('katanaEnabled', checked)}
+            />
+          </div>
+          <ChevronDown
+            size={16}
+            className={`${styles.sectionIcon} ${isOpen ? styles.sectionIconOpen : ''}`}
+          />
+        </div>
       </div>
 
       {isOpen && (
@@ -35,16 +60,6 @@ export function KatanaSection({ data, updateField }: KatanaSectionProps) {
           <p className={styles.sectionDescription}>
             Active web crawling using Katana from ProjectDiscovery. Discovers URLs, endpoints, and parameters by following links and parsing JavaScript. Found URLs with parameters feed into Nuclei DAST mode for vulnerability fuzzing.
           </p>
-          <div className={styles.toggleRow}>
-            <div>
-              <span className={styles.toggleLabel}>Enable Katana</span>
-              <p className={styles.toggleDescription}>Active web crawling to discover endpoints and parameters for DAST vulnerability fuzzing</p>
-            </div>
-            <Toggle
-              checked={data.katanaEnabled}
-              onChange={(checked) => updateField('katanaEnabled', checked)}
-            />
-          </div>
 
           {data.katanaEnabled && (
             <>
@@ -68,7 +83,7 @@ export function KatanaSection({ data, updateField }: KatanaSectionProps) {
                 type="number"
                 className="textInput"
                 value={data.katanaMaxUrls}
-                onChange={(e) => updateField('katanaMaxUrls', parseInt(e.target.value) || 300)}
+                onChange={(e) => updateField('katanaMaxUrls', parseInt(e.target.value) || 300000)}
                 min={1}
               />
               <span className={styles.fieldHint}>Maximum number of URLs to collect per domain</span>
@@ -101,6 +116,33 @@ export function KatanaSection({ data, updateField }: KatanaSectionProps) {
             </div>
           </div>
 
+          <div className={styles.fieldRow}>
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldLabel}>Parallelism</label>
+              <input
+                type="number"
+                className="textInput"
+                value={data.katanaParallelism ?? numericDefault('katanaParallelism')}
+                onChange={(e) => updateField('katanaParallelism', parseInt(e.target.value) || numericDefault('katanaParallelism'))}
+                min={1}
+                max={50}
+              />
+              <span className={styles.fieldHint}>Number of target URLs to crawl simultaneously</span>
+            </div>
+            <div className={styles.fieldGroup}>
+              <label className={styles.fieldLabel}>Concurrency</label>
+              <input
+                type="number"
+                className="textInput"
+                value={data.katanaConcurrency ?? numericDefault('katanaConcurrency')}
+                onChange={(e) => updateField('katanaConcurrency', parseInt(e.target.value) || numericDefault('katanaConcurrency'))}
+                min={1}
+                max={50}
+              />
+              <span className={styles.fieldHint}>Concurrent fetchers per target URL</span>
+            </div>
+          </div>
+
           <div className={styles.subSection}>
             <h3 className={styles.subSectionTitle}>Options</h3>
             <div className={styles.toggleRow}>
@@ -130,15 +172,22 @@ export function KatanaSection({ data, updateField }: KatanaSectionProps) {
             <h3 className={styles.subSectionTitle}>Exclude Patterns</h3>
             <div className={styles.fieldGroup}>
               <label className={styles.fieldLabel}>URL Patterns to Exclude</label>
-              <textarea
-                className="textarea"
-                value={data.katanaExcludePatterns.join('\n')}
-                onChange={(e) => updateField('katanaExcludePatterns', e.target.value.split('\n').filter(Boolean))}
-                placeholder="/_next/static&#10;.png&#10;.css&#10;/images/"
-                rows={5}
-              />
+              <div className={styles.fileImportWrap}>
+                <textarea
+                  className="textarea"
+                  value={(data.katanaExcludePatterns ?? []).join('\n')}
+                  onChange={(e) => updateField('katanaExcludePatterns', e.target.value.split('\n').filter(Boolean))}
+                  placeholder="/_next/static&#10;.png&#10;.css&#10;/images/"
+                  rows={5}
+                />
+                <FileImportButton
+                  variant="textarea"
+                  fieldName="exclude patterns"
+                  onImport={(values) => updateField('katanaExcludePatterns', values)}
+                />
+              </div>
               <span className={styles.fieldHint}>
-                Skip static assets, images, and CDN URLs. These aren't vulnerable to injection attacks
+                Skip static assets, images, and CDN URLs. These aren&apos;t vulnerable to injection attacks
               </span>
             </div>
           </div>
@@ -147,25 +196,22 @@ export function KatanaSection({ data, updateField }: KatanaSectionProps) {
             <h3 className={styles.subSectionTitle}>Custom Headers</h3>
             <div className={styles.fieldGroup}>
               <label className={styles.fieldLabel}>Request Headers</label>
-              <textarea
-                className="textarea"
-                value={data.katanaCustomHeaders.join('\n')}
-                onChange={(e) => updateField('katanaCustomHeaders', e.target.value.split('\n').filter(Boolean))}
-                placeholder="User-Agent: Mozilla/5.0...&#10;Accept: text/html..."
-                rows={3}
-              />
+              <div className={styles.fileImportWrap}>
+                <textarea
+                  className="textarea"
+                  value={(data.katanaCustomHeaders ?? []).join('\n')}
+                  onChange={(e) => updateField('katanaCustomHeaders', e.target.value.split('\n').filter(Boolean))}
+                  placeholder="User-Agent: Mozilla/5.0...&#10;Accept: text/html..."
+                  rows={3}
+                />
+                <FileImportButton
+                  variant="textarea"
+                  fieldName="headers"
+                  onImport={(values) => updateField('katanaCustomHeaders', values)}
+                />
+              </div>
               <span className={styles.fieldHint}>Browser-like headers help avoid detection during DAST crawling</span>
             </div>
-          </div>
-
-          <div className={styles.fieldGroup}>
-            <label className={styles.fieldLabel}>Docker Image</label>
-            <input
-              type="text"
-              className="textInput"
-              value={data.katanaDockerImage}
-              disabled
-            />
           </div>
             </>
           )}

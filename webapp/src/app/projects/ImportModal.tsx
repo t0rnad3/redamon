@@ -2,11 +2,16 @@
 
 import { useState, useRef } from 'react'
 import { Upload, Loader2, CheckCircle, AlertCircle, FileArchive } from 'lucide-react'
+import { useToast } from '@/components/ui'
+import { readApiError, toApiError } from '@/lib/apiError'
+import { IMPORT_MAX_UPLOAD_LABEL } from '@/app/api/projects/import/limits'
 import styles from './page.module.css'
 
 interface ImportStats {
   conversations: number
   messages: number
+  remediations: number
+  reports: number
   neo4jNodes: number
   neo4jRelationships: number
   artifacts: number
@@ -17,6 +22,8 @@ interface ImportResult {
   projectId: string
   projectName: string
   stats: ImportStats
+  /** What the import changed or dropped from the bundle (dropped hosts, skill toggles, Jev fallbacks). */
+  warnings?: string[]
 }
 
 interface ImportModalProps {
@@ -27,6 +34,7 @@ interface ImportModalProps {
 }
 
 export function ImportModal({ isOpen, userId, onClose, onSuccess }: ImportModalProps) {
+  const toast = useToast()
   const [file, setFile] = useState<File | null>(null)
   const [status, setStatus] = useState<'idle' | 'uploading' | 'success' | 'error'>('idle')
   const [result, setResult] = useState<ImportResult | null>(null)
@@ -59,19 +67,16 @@ export function ImportModal({ isOpen, userId, onClose, onSuccess }: ImportModalP
         body: formData,
       })
 
-      if (res.ok) {
-        const data: ImportResult = await res.json()
-        setResult(data)
-        setStatus('success')
-        onSuccess()
-      } else {
-        const err = await res.json()
-        setErrorMessage(err.error || 'Import failed')
-        setStatus('error')
-      }
+      if (!res.ok) throw await readApiError(res, 'Import failed')
+      const data: ImportResult = await res.json()
+      setResult(data)
+      setStatus('success')
+      toast.success('Project imported')
+      onSuccess()
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Import failed')
+      setErrorMessage(toApiError(err, 'Import failed').message)
       setStatus('error')
+      toast.error('Import failed')
     }
   }
 
@@ -123,7 +128,7 @@ export function ImportModal({ isOpen, userId, onClose, onSuccess }: ImportModalP
                 />
               </div>
               <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)', marginTop: 'var(--space-1)' }}>
-                The project will be created under the currently selected user.
+                The project will be created under the currently selected user. Archives up to {IMPORT_MAX_UPLOAD_LABEL}.
               </p>
             </div>
             <div className={styles.modalActions}>
@@ -179,10 +184,17 @@ export function ImportModal({ isOpen, userId, onClose, onSuccess }: ImportModalP
             }}>
               <span>Conversations: {result.stats.conversations}</span>
               <span>Messages: {result.stats.messages}</span>
+              <span>Remediations: {result.stats.remediations}</span>
+              <span>Reports: {result.stats.reports}</span>
               <span>Graph Nodes: {result.stats.neo4jNodes}</span>
               <span>Relationships: {result.stats.neo4jRelationships}</span>
               <span>Artifacts: {result.stats.artifacts}</span>
             </div>
+            {result.warnings && result.warnings.length > 0 && (
+              <ul style={{ fontSize: 'var(--text-xs)', color: 'var(--status-warning-text)', margin: 0, paddingLeft: 'var(--space-4)' }}>
+                {result.warnings.map(w => <li key={w}>{w}</li>)}
+              </ul>
+            )}
             <div className={styles.modalActions}>
               <button className="primaryButton" onClick={handleClose}>
                 Done

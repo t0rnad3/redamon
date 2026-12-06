@@ -1,53 +1,131 @@
 <p align="center">
-  <img src="assets/logo.png" alt="RedAmon Logo" width="120"/>
+  <img src="docs/assets/logo.png" alt="RedAmon Logo" width="120"/>
   <br/>
-  <img src="assets/title.svg" alt="RedAmon" width="340"/>
-</p>
-
-<h3 align="center">Unmask the hidden before the world does.</h3>
-
-<p align="center">
-  An AI-powered agentic red team framework that automates offensive security operations, from reconnaissance to exploitation to post-exploitation, with zero human intervention.
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/v2.0.0-release-2E8B57?style=for-the-badge" alt="Version 2.0.0"/>
-  <img src="https://img.shields.io/badge/WARNING-SECURITY%20TOOL-B22222?style=for-the-badge" alt="Security Tool Warning"/>
-  <img src="https://img.shields.io/badge/LICENSE-MIT-4169A1?style=for-the-badge" alt="MIT License"/>
+  <img src="docs/assets/title.svg" alt="RedAmon" width="340"/>
   <br/>
-  <img src="https://img.shields.io/badge/FULL-KILL%20CHAIN-A01025?style=for-the-badge" alt="Full Kill Chain"/>
-  <img src="https://img.shields.io/badge/AI-AUTONOMOUS%20AGENT-6A5ACD?style=for-the-badge&logo=openai&logoColor=white" alt="AI Powered"/>
-  <img src="https://img.shields.io/badge/ZERO-HUMAN%20INTERVENTION-CC7722?style=for-the-badge" alt="Zero Click"/>
-  <img src="https://img.shields.io/badge/Kali-Powered-466A7A?style=for-the-badge&logo=kalilinux&logoColor=white" alt="Kali Powered"/>
-  <img src="https://img.shields.io/badge/Docker-Compose-1A7EC2?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"/>
-  <img src="https://img.shields.io/badge/Stealth-Mode-5B21B6?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgNjAwIiBmaWxsPSJ3aGl0ZSI+PHBvbHlnb24gcG9pbnRzPSI0MDAsODAgODAwLDQyMCA3MjAsNDIwIDY4MCwzODAgNjIwLDQyMCA1NjAsMzgwIDUwMCw0MjAgNDQwLDM4MCAzODAsNDIwIDMyMCwzODAgMjYwLDQyMCAyMDAsMzgwIDEyMCw0MjAgMCw0MjAiLz48L3N2Zz4=&logoColor=white" alt="Stealth Mode"/>
-  <img src="https://img.shields.io/badge/30+-SECURITY%20TOOLS-CC8F00?style=for-the-badge&logo=hack-the-box&logoColor=white" alt="30+ Security Tools"/>
-  <img src="https://img.shields.io/badge/185,000+-DETECTION%20RULES-8B1142?style=for-the-badge" alt="185,000+ Detection Rules"/>
-  <img src="https://img.shields.io/badge/180+-PROJECT%20SETTINGS-00899B?style=for-the-badge" alt="180+ Settings"/>
-  <img src="https://img.shields.io/badge/400+-AI%20MODELS-04A878?style=for-the-badge&logo=huggingface&logoColor=white" alt="400+ AI Models"/>
-  <img src="https://img.shields.io/badge/%F0%9F%96%A5%EF%B8%8F_LOCAL%20MODELS-OLLAMA%20%7C%20vLLM%20%7C%20LM%20Studio-B85C00?style=for-the-badge" alt="Local Models Support"/>
-  <br/>
-  <img src="https://img.shields.io/badge/Metasploit-Framework-1A6DAA?style=for-the-badge" alt="Metasploit Framework"/>
-  <img src="https://img.shields.io/badge/OpenVAS-Scanner-66B245?style=for-the-badge" alt="OpenVAS Scanner"/>
-  <img src="https://img.shields.io/badge/Nmap-Scanner-4682B4?style=for-the-badge" alt="Nmap Scanner"/>
-  <img src="https://img.shields.io/badge/Nuclei-Scanner-7B42BC?style=for-the-badge" alt="Nuclei Scanner"/>
-  <img src="https://img.shields.io/badge/SQLMap-Injection-C0392B?style=for-the-badge" alt="SQLMap"/>
-  <img src="https://img.shields.io/badge/Hydra-Brute%20Force-E67E22?style=for-the-badge" alt="Hydra Brute Force"/>
-  <br/>
-  <a href="https://github.com/samugit83/redamon/wiki"><img src="https://img.shields.io/badge/📖_WIKI-FULL%20DOCUMENTATION-1A73E8?style=for-the-badge" alt="Wiki Documentation"/></a>
+  <b><i><big><big>Unmask the hidden before the world does</big></big></i></b>
+</p>
+<p align="center" style="font-size: 120%;">
+  <b>RedAmon is a next-generation, enterprise-grade platform for AI-driven penetration testing, at the forefront of agentic offensive security.</b> It is self-hosted and supports multiple users and tenants, with role-based access control, Rules of Engagement enforcement and append-only audit trails. Security teams can run full-scope assessments on infrastructure they control: the attack surface mapped as a graph, exploitation driven by an agent behind human approval gates, and fixes delivered as pull requests. Local models are supported when data must not leave your environment.
 </p>
 
-> **LEGAL DISCLAIMER**: This tool is intended for **authorized security testing**, **educational purposes**, and **research only**. Never use this system to scan, probe, or attack any system you do not own or have explicit written permission to test. Unauthorized access is **illegal** and punishable by law. By using this tool, you accept **full responsibility** for your actions. **[Read Full Disclaimer](DISCLAIMER.md)**
+<br/>
 
 <p align="center">
-  <img src="assets/agent.gif" alt="RedAmon Agent Demo" width="100%"/>
+  <a href="https://www.nviso.eu/" target="_blank" rel="sponsored noopener noreferrer"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/nviso-logo-dark.svg"/><img src="docs/assets/nviso-logo.svg" alt="Sponsored by NVISO" height="55"/></picture></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://trendshift.io/repositories/21794?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-21794" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/21794/daily?language=Python" alt="samugit83%2Fredamon | Trendshift" width="250" height="55"/></a>
+</p>
+
+<p align="center">
+  <a href="https://www.redamon.org/"><img height="34" src="https://img.shields.io/badge/🌐_Website-redamon.org-A01025?style=for-the-badge&labelColor=000000" alt="RedAmon Website"/></a>
+  <a href="https://discord.gg/5Zyff6PrUF"><img height="34" src="https://img.shields.io/badge/Discord-Join_Community-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=000000" alt="Discord Community"/></a>
+  <a href="https://t.me/redamon_ai"><img height="34" src="https://img.shields.io/badge/Telegram-Join_Channel-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&labelColor=000000" alt="Telegram Channel"/></a>
+  <a href="https://youtu.be/XJyQHa4RTbI"><img height="34" src="https://img.shields.io/badge/YouTube-Platform_Tour-FF0000?style=for-the-badge&logo=youtube&logoColor=white&labelColor=000000" alt="RedAmon Platform Tour"/></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/samugit83/redamon/stargazers"><img height="24" src="https://img.shields.io/github/stars/samugit83/redamon?style=flat&color=2E8B57&label=Stars" alt="GitHub Stars"/></a>
+  <img height="24" src="https://img.shields.io/badge/v8.0.3-release-2E8B57?style=flat" alt="Version 8.0.3"/>
+  <a href="https://github.com/samugit83/redamon/wiki/White-Box-Mode"><img height="24" src="https://img.shields.io/badge/BLACK--BOX-WHITE--BOX-FFFFFF?style=flat&labelColor=000000" alt="Black-box and White-box testing"/></a>
+  <img height="24" src="https://img.shields.io/badge/WARNING-SECURITY%20TOOL-B22222?style=flat" alt="Security Tool Warning"/>
+  <img height="24" src="https://img.shields.io/badge/LICENSE-MIT-4169A1?style=flat" alt="MIT License"/>
+  <img height="24" src="https://img.shields.io/badge/AI-AUTONOMOUS%20AGENT-6A5ACD?style=flat&logo=openai&logoColor=white" alt="AI Powered"/>
+  <a href="https://github.com/samugit83/redamon/wiki/AI-Gauntlet"><img height="24" src="https://img.shields.io/badge/%F0%9F%86%95%20AI%20GAUNTLET-OFFENSIVE%20AI%20TESTING-FF6B35?style=flat" alt="AI Gauntlet — Offensive AI Testing"/></a>
+  <a href="https://github.com/samugit83/redamon/wiki/Fireteam-Parallel-Specialists"><img height="24" src="https://img.shields.io/badge/%F0%9F%94%A5%20FIRETEAM-PARALLEL%20MULTI--AGENT-7C3AED?style=flat" alt="Fireteam Parallel Multi-Agent"/></a>
+  <a href="redamon.wiki/Deploying-to-a-Server.md"><img height="24" src="https://img.shields.io/badge/%F0%9F%9A%80%20ONE%20COMMAND-DEPLOY%20ON%20SERVER-CC7722?style=flat" alt="One Command Deploy on Server"/></a>
+  <a href="https://github.com/samugit83/redamon/wiki/TrafficMind"><img height="24" src="https://img.shields.io/badge/%F0%9F%95%B8%20TRAFFICMIND-mitmproxy%20CAPTURE-1F6FEB?style=flat" alt="TrafficMind mitmproxy HTTP Capture"/></a>
+  <img height="24" src="https://img.shields.io/badge/100+-SECURITY%20TOOLS-CC8F00?style=flat&logo=hack-the-box&logoColor=white" alt="100+ Security Tools"/>
+  <img height="24" src="https://img.shields.io/badge/185,000+-DETECTION%20RULES-8B1142?style=flat" alt="185,000+ Detection Rules"/>
+  <img height="24" src="https://img.shields.io/badge/400+-AI%20MODELS-04A878?style=flat&logo=huggingface&logoColor=white" alt="400+ AI Models"/>
+  <img height="24" src="https://img.shields.io/badge/Metasploit-Framework-1A6DAA?style=flat" alt="Metasploit Framework"/>
+  <img height="24" src="https://img.shields.io/badge/OpenVAS-Scanner-66B245?style=flat" alt="OpenVAS Scanner"/>
+  <img height="24" src="https://img.shields.io/badge/CypherFix-Auto%20Remediation-00B894?style=flat" alt="CypherFix Auto Remediation"/>
+  <a href="https://github.com/samugit83/redamon/wiki"><img height="24" src="https://img.shields.io/badge/📖_WIKI-FULL%20DOCUMENTATION-1A73E8?style=flat" alt="Wiki Documentation"/></a>
+</p>
+
+> **LEGAL DISCLAIMER**: This tool is intended for **authorized security testing**, **educational purposes**, and **research only**. Never use this system to scan, probe, or attack any system you do not own or have explicit written permission to test. Unauthorized access is **illegal** and punishable by law. By using this tool, you accept **full responsibility** for your actions. The author **condemns** any unauthorized use. **[Read Full Disclaimer](DISCLAIMER.md)**
+
+> 🏆 **Flagship result:** RedAmon solves **101 / 104 (97.1%)** of the XBOW web-security benchmark **fully black-box**. Every solve ships a complete, unedited raw agent session **and** a reproducible, step-by-step walkthrough: open any row and read exactly how the flag fell, tool call by tool call. Auditable, line by line. See the **[XBOW Validation Benchmark scorecard](https://github.com/samugit83/redamon/wiki/XBOW-Validation-Benchmark)**.
+
+> 📊 **Coverage, measured and self-scored:** the **[Bug Bounty Coverage — The Full Taxonomy Audit (PDF, 124 pages)](https://raw.githubusercontent.com/wiki/samugit83/redamon/docs/RedAmon_Bug_Bounty_Coverage.pdf)** audits RedAmon against all **397** classes of web bug-bounty finding, one line at a time, naming the exact module, skill or scanner behind every verdict, and scoring the recon pipeline and the agentic system separately against their own remit. It is deliberately self-critical, it records what is missing as plainly as what is covered: **134** classes complete, **210** in the build backlog, **44** deliberately excluded, with one explicit decision for every class.
+
+<p align="center">
+  <img src="docs/assets/agent.gif" alt="RedAmon Agent Demo" width="100%"/>
 </p>
 <p align="center">
-  <a href="https://youtu.be/afViJUit0xE"><img src="https://img.shields.io/badge/▶_WATCH_DEMO-3_Parallel_Agents-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch Demo"/></a>
+  <a href="https://www.youtube.com/playlist?list=PLKBUWnoi9aaA"><img height="24" src="https://img.shields.io/badge/YouTube-Demos-FF0000?style=flat&logo=youtube&logoColor=white" alt="YouTube - Demos"/></a>
+  <a href="https://www.youtube.com/playlist?list=PLXp03AyYNPWE"><img height="24" src="https://img.shields.io/badge/YouTube-XBOW_Bench-FF0000?style=flat&logo=youtube&logoColor=white" alt="YouTube - XBOW Bench"/></a>
+  <a href="https://www.youtube.com/playlist?list=PL_HcrMfo9rCc7HaWIGk-J1YZRPQXSfPIi"><img height="24" src="https://img.shields.io/badge/YouTube-Hacklab-FF0000?style=flat&logo=youtube&logoColor=white" alt="YouTube - Hacklab"/></a>
+</p>
+
+<br/>
+
+<h2 align="center">Dynamic Multi-Tool Parallel Recon Pipeline</h2>
+<p align="center">
+<img src="docs/assets/recon-pipeline.gif" alt="Parallel recon pipeline in action" width="100%"/>
 </p>
 <p align="center">
-  <em>Three AI agents attack simultaneously — one brute-forces SSH credentials with Hydra, one chains a CVE to escalate to root and defaces the homepage, one hunts down every XSS vulnerability on the frontend.</em>
+  <em>RedAmon launches multiple reconnaissance tools in parallel, each feeding results into a shared knowledge graph in real time. Tools spin up, adapt their scope based on live discoveries, and coordinate without manual intervention. The entire attack surface -- subdomains, ports, endpoints, parameters -- materializes in minutes, not hours.</em>
 </p>
+
+<br/>
+
+<h2 align="center">Recon as a Living Knowledge Graph</h2>
+<p align="center">
+<img src="docs/assets/redamon-graph.gif" alt="RedAmon Neo4j attack-surface graph rendered in 2D" width="100%"/>
+</p>
+<p align="center">
+  <em>Industry-standard scanners chained so each tool's output feeds the next, then merged into a single Neo4j knowledge graph. Findings are deduplicated, relationships are explicit, and the agent inherits a structured, fully connected attack surface ready to query in natural language.</em>
+</p>
+
+<br/>
+
+<h1 align="center"><span style="color:#D48A8A">Offense</span> meets <span style="color:#8AAED4">defense</span>. One pipeline, full visibility.</h1>
+<p align="center">
+<b><samp><big>Reconnaissance ➜ Exploitation ➜ Post-Exploitation ➜ AI Triage ➜ CodeFix Agent ➜ GitHub PR</big></samp></b>
+<br/><br/>
+RedAmon doesn't stop at finding vulnerabilities, it fixes them. The pipeline starts with a 6-phase reconnaissance engine that maps your target's entire attack surface, then hands control to an autonomous AI agent that validates CVE exploitability, tests credential policies, and maps lateral movement paths. Every finding is recorded in a Neo4j knowledge graph. When the offensive phase completes, CypherFix takes over: an AI triage agent correlates hundreds of findings, deduplicates them, and ranks them by exploitability. Then a CodeFix agent clones your repository, navigates the codebase with 11 code-aware tools, implements targeted fixes, and opens a GitHub pull request, ready for review and merge.
+</p>
+
+<p align="center">
+<img src="docs/assets/cypherfix.gif" alt="CypherFix demo" width="100%"/>
+</p>
+
+---
+
+## Community Contributions
+
+Contributions are welcome. To propose a new feature, open an [issue](https://github.com/samugit83/redamon/issues) first so it can be discussed; to fix something, open a PR.
+
+> **Want to contribute?** See [CONTRIBUTING.md](CONTRIBUTING.md) for how to get started.
+
+### Maintainers
+
+<table>
+<tr>
+<td align="center" valign="top" width="50%">
+<img src="docs/assets/samuele.png" alt="Samuele Giampieri" width="120"/><br/>
+<b>Samuele Giampieri</b>: Creator, Maintainer & AI Platform Architect<br/><br/>
+<small>AI Platform Architect & Full-Stack Lead with 15+ years of freelancing experience and more than 30 projects shipped to production, including enterprise-scale AI agentic systems. AWS-certified (DevOps Engineer, ML Specialty) and IBM-certified AI Engineer. Designs end-to-end ML solutions spanning deep learning, NLP, Computer Vision, and AI Agent systems with LangChain/LangGraph.</small><br/><br/>
+<a href="https://www.linkedin.com/in/samuele-giampieri-b1b67597/">LinkedIn</a> · <a href="https://github.com/samugit83">GitHub</a> · <a href="https://www.devergolabs.com/">Devergo Labs</a><br/><br/>
+<a href="https://pathbreak.io/"><img src="docs/assets/pathbreak.png" alt="Pathbreak - Agentic Cloud Security" width="90"/></a><br/>
+<b>From the same creator: <a href="https://pathbreak.io/">Pathbreak - Agentic Cloud Security</a></b><br/>
+<i>See the attack path. Then break it.</i><br/><br/>
+<small>Pathbreak is an agentic cloud security platform that discovers and validates the real attack paths a threat actor would exploit across your cloud. It catches the control-plane chains most tools miss.</small><br/><br/>
+<a href="https://pathbreak.io/"><b>Pathbreak - agentic cloud security</b></a><br/>
+<small>pathbreak.io</small>
+</td>
+<td align="center" valign="top" width="50%">
+<img src="docs/assets/ritesh.png" alt="Ritesh Gohil" width="120"/><br/>
+<b>Ritesh Gohil</b>: Maintainer & Lead Security Researcher<br/><br/>
+<small>Cyber Security Engineer at Workday with over 7 years of experience in Web, API, Mobile, Network, and Cloud penetration testing. Published 11 CVEs in MITRE, with security acknowledgements from Google (4×) and Apple (6×). Secured 200+ web and mobile applications and contributed to Exploit Database, Google Hacking Database, and the AWS Community. Holds AWS Security Specialty, eWPTXv2, eCPPTv2, CRTP, and CEH certifications with expertise in red teaming, cloud security, CVE research, and security architecture review.</small><br/><br/>
+<a href="https://www.linkedin.com/in/riteshgohil25/">LinkedIn</a> · <a href="https://github.com/L4stPL4Y3R">GitHub</a>
+</td>
+</tr>
+</table>
+
+> **Anthropic Cyber Verification Program:** the team behind RedAmon is approved under Anthropic's **[Cyber Verification Program](https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude-opus-and-sonnet)**.
 
 ---
 
@@ -55,7 +133,9 @@
 
 ### Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) & Docker Compose v2+
+- [Docker](https://docs.docker.com/get-docker/) Engine 28.0.0 or newer & Docker Compose v2+ (check with `docker version --format '{{.Server.Version}}'`)
+  - **macOS:** Docker Desktop, with Memory raised to at least 4 GB (8 GB with `--gvm`) in Settings → Resources. Clone under `~/` so the path is inside the default File Sharing list.
+  - **Windows:** Docker Desktop with the WSL2 backend, run from inside the WSL2 filesystem (`~/`), not `/mnt/c/`.
 
 That's it. No Node.js, Python, or security tools needed on your host.
 
@@ -64,1616 +144,883 @@ That's it. No Node.js, Python, or security tools needed on your host.
 | Resource | Without OpenVAS | With OpenVAS (full stack) |
 |----------|----------------|--------------------------|
 | **CPU** | 2 cores | 4 cores |
-| **RAM** | 4 GB | 8 GB (16 GB recommended) |
-| **Disk** | 20 GB free | 50 GB free |
+| **RAM** | 7 GB | 10 GB (16 GB recommended) |
+| **Disk** | 80 GB free | 110 GB free |
 
-> **Without OpenVAS** runs 6 containers: webapp, postgres, neo4j, agent, kali-sandbox, recon-orchestrator.
+> **RAM is checked at start.** `./redamon.sh` refuses to start when the memory Docker can use does not cover the minimum of every service the profile runs (the memory allocator's per-service floors, see [README.MEMORY_GOVERNOR.md](docs/readmes/README.MEMORY_GOVERNOR.md)). With the default reserves that is about 6.1 GB for the core stack and about 9.4 GB with OpenVAS, including room in the scan pool for one Kali sandbox. `REDAMON_SKIP_RAM_GATE=1` skips the check.
+
+> **Without OpenVAS** runs 8 containers: webapp, postgres, neo4j, agent, recon-orchestrator, docker-broker (a filtering Docker-socket proxy that the recon orchestrator's spawned scan containers go through, so they can only launch the known tool images), and the plugin platform's plugin-runner and plugin-gateway. The Kali tools run in one sandbox container per person, which the recon orchestrator starts on first need and stops after 20 idle minutes, each admitted by the memory governor with a 1 GiB envelope ([README.KALI_SANDBOX.md](docs/readmes/README.KALI_SANDBOX.md)).
 > **With OpenVAS** adds 4 more runtime containers (gvmd, ospd-openvas, gvm-postgres, gvm-redis) plus ~8 one-shot data-init containers for vulnerability feeds (~170K+ NVTs). First launch takes ~30 minutes for GVM feed synchronization.
 > Dynamic recon and scan containers are spawned on-demand during operations and require additional resources.
 
-### 1. Clone & Configure
+> **Disk sizing for a real deployment.** The figures above are bare minimums to build and run the stack (fixed platform footprint: ~70 GB without OpenVAS, ~95 GB with - measured by true on-disk image size after deduplicating the shared Kali base layers). For an **always-on server running real engagements**, add **~100 GB of free space for operational data** - the Neo4j attack graph, scan artifacts/outputs, Postgres, and container logs all grow with use. That means **200 GB without OpenVAS, 250 GB with OpenVAS**, each leaving well over 100 GB free for operations. See the [deployment guide](https://github.com/samugit83/redamon/wiki/Deploying-to-a-Server) for the full breakdown.
+
+### 1. Clone & Install
 
 ```bash
-git clone https://github.com/samugit83/redamon.git
+git clone --recurse-submodules https://github.com/samugit83/redamon.git
 cd redamon
-cp .env.example .env
+# Cloned without --recurse-submodules? `./redamon.sh install` fetches the docs AI Navigator
+# answers from (redamon.wiki); or by hand: git submodule update --init redamon.wiki
+
+# Without GVM (lighter, faster startup):
+./redamon.sh install
+
+# With GVM / OpenVAS (full stack, ~30 min first run):
+./redamon.sh install --gvm
 ```
 
-Edit `.env` and add at least one AI provider key:
-```env
-ANTHROPIC_API_KEY=sk-ant-...   # recommended
-# or
-OPENAI_API_KEY=sk-proj-...
-```
-Get your key from [Anthropic Console](https://console.anthropic.com/) or [OpenAI Platform](https://platform.openai.com/api-keys).
+The script builds all images and starts the services.
 
-**Additional AI providers** (optional — add these to unlock more models):
-```env
-OPENAI_COMPAT_BASE_URL=http://host.docker.internal:11434/v1  # OpenAI-compatible endpoint (e.g. Ollama on host)
-OPENAI_COMPAT_API_KEY=                                        # optional (fallback token "ollama" is used if empty)
-OPENROUTER_API_KEY=sk-or-...   # OpenRouter — access 300+ models (Llama, Gemini, Mistral, etc.) via openrouter.ai
-AWS_ACCESS_KEY_ID=AKIA...      # AWS Bedrock — access foundation models (Claude, Titan, Llama, etc.)
-AWS_SECRET_ACCESS_KEY=...      # AWS Bedrock secret key
-AWS_DEFAULT_REGION=us-east-1   # AWS Bedrock region (default: us-east-1)
-```
-The model selector in the project settings **dynamically fetches** available models from each provider whose API key is configured. Only providers with valid keys are shown.
+### 2. Create Admin Account
 
-**Optional keys** (add these for extra capabilities):
-```env
-TAVILY_API_KEY=tvly-...        # Web search for the AI agent — get one at tavily.com
-NVD_API_KEY=...                # NIST NVD API — higher rate limits for CVE lookups — nist.gov/developers
+At the end of the install (and on every `./redamon.sh up` or `./redamon.sh update` if no admin exists), you will be prompted in the terminal:
+
+```
+[WARN] No admin user found. Let's create one.
+
+  Admin name: Your Name
+  Admin email: admin@example.com
+  Admin password: ********
+  Confirm password: ********
 ```
 
-### 2. Build & Start
+- **Admin name** -- display name shown in the UI (e.g. `Admin`, your name, anything you want).
+- **Admin email** -- used to log in at `http://localhost:3000/login`.
+- **Admin password** -- 12 characters to 72 bytes (bcrypt reads no further); the installer asks again for one outside that range.
+
+After creation, open **http://localhost:3000** and sign in with the email and password you just set.
+
+> **No prompt appeared?** On a heavy first boot (especially `--gvm`, or a small VM) the webapp can take a while to come up, so the automatic prompt may be skipped. Create the admin at any time with:
+>
+> ```bash
+> ./redamon.sh create-admin
+> ```
+>
+> It waits for the webapp, then prompts for the same details. It is safe to re-run: reusing an existing admin's email resets that password and revokes that admin's MCP tokens (re-entering the same password changes nothing), a new email adds another admin. A member's email is refused: to promote that member on purpose, run `FORCE_PROMOTE=1 ./redamon.sh create-admin`.
+
+**What the admin can do:**
+- Switch between all users via the user dropdown in the header (including users without a password).
+- Create new users (with or without a password) and assign them `admin` or `standard` roles.
+- Set or change any user's password.
+- Delete users (except themselves).
+- Access the **Users** management page from the header navigation.
+
+**Standard users** can only log in (if they have a password set by an admin), change their own password, and use the app within their own scope. They cannot switch users, create users, or access user management.
+
+If you forget the admin password, reset it from the terminal:
 
 ```bash
-docker compose --profile tools build          # Build all images (recon + vuln-scanner + services)
-docker compose up -d                          # Start all services (first GVM run takes ~30 min for feed sync)
-                                              # Total image size: ~15 GB
+./redamon.sh reset-password   # reset an EXISTING user's password
+./redamon.sh create-admin     # create the first admin, or reset an admin by re-entering its email
 ```
 
-**Without GVM (lighter, faster startup):**
+Use `create-admin` when no admin exists yet; `reset-password` only updates a user that already exists, never changes its role, and revokes its MCP tokens. Both resets also sign that account out everywhere and re-enable it if it was disabled.
+
+**Root.** The first admin is the instance's Root: the one account no other admin can demote, disable, reset or act as, and the only one that manages other admins (with `RBAC_IDENTITY_ENABLED=true` in `.env`, the default; set it to `false` to turn it off). An install that already had admins gets one at the update (the oldest admin with a password), and `./redamon.sh update` confirms it. To make another account Root, or to get back in when Root's account is lost:
+
 ```bash
-docker compose --profile tools build          # Build all images
-docker compose up -d postgres neo4j recon-orchestrator kali-sandbox agent webapp   # Start core services only
+./redamon.sh set-root you@example.com
 ```
 
-### 3. Open the Webapp
+See [Identity & Access Management](https://github.com/samugit83/redamon/wiki/Identity-and-Access-Management) for Root, invites, account status and sessions.
 
-Go to **http://localhost:3000** — create a project, configure your target, and start scanning.
+The lists above are the behaviour with the default permission sets. Identity (`RBAC_IDENTITY_ENABLED`), permission sets (`RBAC_PERMISSIONS_ENABLED`), project sharing (`RBAC_SHARING_ENABLED`, `RBAC_SHARING_WRITE_ENABLED`) and the IAM console (`RBAC_GOVERNANCE_ENABLED`) are on by default: `./redamon.sh` writes all five `true` into `.env` when they are missing and keeps any value you set, so `false` turns one off for good. Sharing also needs Root to turn on the sharing policy in the IAM console (**Instance**), which is off until then: see [Sharing Projects](https://github.com/samugit83/redamon/wiki/Sharing-Projects) and [IAM Console](https://github.com/samugit83/redamon/wiki/Identity-and-Access-Management#the-iam-console), and the [Changelog](CHANGELOG.md) for the order to turn them on.
+
+### 3. Configure
+
+Open **http://localhost:3000/settings** (gear icon in the header) to configure everything. No `.env` file is needed.
+
+- **LLM Providers** -- add API keys for OpenAI, Anthropic, OpenRouter, AWS Bedrock, or any OpenAI-compatible endpoint (Ollama, vLLM, Groq, etc.). Each provider can be tested before saving. The model selector in project settings **dynamically fetches** available models from configured providers.
+- **API Keys** -- Tavily, Shodan, SerpAPI, NVD, Vulners, URLScan, and threat intelligence keys (Censys, FOFA, OTX, Netlas, VirusTotal, ZoomEye, CriminalIP) to enable extended agent capabilities (web search, OSINT, CVE lookups, passive threat intel). **Uncover multi-engine search** keys (Quake, Hunter, PublicWWW, HunterHow, Google, Onyphe, Driftnet) expand target discovery across 13 search engines -- shared keys (Shodan, Censys, FOFA, etc.) are automatically reused. Supports **key rotation** -- configure multiple keys per tool with automatic round-robin rotation to avoid rate limits.
+- **Tunneling** -- configure your own ngrok or chisel tunnel for reverse shells. It runs in your own Kali sandbox, so turning it on or changing it takes the Tunnels permission (`platform:tunnels`); turning it off does not. Changes apply without a container restart, and a sandbox that restarts comes back with the tunnel off. A chat uses it only when the project's Tunnel Provider names it too; it delivers to port 4444 inside your sandbox, and a chisel server serves one person.
+
+All settings are stored per-user in the database. See the **[AI Model Providers](https://github.com/samugit83/redamon/wiki/AI-Model-Providers)** wiki page for detailed setup instructions.
+
+### 4. Open the Webapp
+
+Go to **http://localhost:3000** -- create a project, configure your target, and start scanning.
 
 > For a detailed walkthrough of every feature, check the **[Wiki](https://github.com/samugit83/redamon/wiki)**.
+>
+> Prefer video? Watch the **[Product Demos playlist](https://www.youtube.com/playlist?list=PLKBUWnoi9aaA)** on YouTube for step-by-step tutorials.
+>
+> Having issues? See the **[Troubleshooting](docs/readmes/TROUBLESHOOTING.md)** guide or the **[Wiki Troubleshooting](https://github.com/samugit83/redamon/wiki/Troubleshooting)** page.
 
-### Common Commands
+### Management Commands
+
+All lifecycle management is handled by a single script:
+
+| Command | Description |
+|---------|-------------|
+| `./redamon.sh install` | Build + start lightweight (no GVM, no Knowledge Base, Tavily-only web search) |
+| `./redamon.sh install --kbase` | Build + start with the local Knowledge Base (~4.4 GB heavier) |
+| `./redamon.sh install --gvm` | Build + start with GVM/OpenVAS |
+
+> Flags can be combined: `./redamon.sh install --gvm --kbase`
+
+| Command | Description |
+|---------|-------------|
+| **`./redamon.sh update`** | **Pull latest version, smart-rebuild only changed services (preserves your install-time GVM/KB choice), and apply a changed `.env` to the running services** |
+| `./redamon.sh up` | Start services (auto-detects GVM and KB mode from install) |
+| `./redamon.sh up dev` | Start in dev mode with hot-reload (auto-detects GVM and KB mode) |
+| `./redamon.sh down` | Stop services and this stack's Kali sandboxes, keeping their reverse-shell port holds (preserves data) |
+| `./redamon.sh status` | Show running services, version, GVM mode, KB state, plugin platform state (and why it cannot run on this host, when it cannot), and this stack's Kali sandboxes |
+| `./redamon.sh clean` | Remove containers + images (Kali sandboxes are stopped, keeping their port holds), keep data |
+| `./redamon.sh create-admin` | Create the admin login (or reset it) -- use if no prompt appeared at install |
+| `./redamon.sh reset-password` | Reset an existing user's password from the terminal |
+| `./redamon.sh set-root <email>` | Make that account the instance's Root, or confirm it (break-glass; moving Root signs both accounts out) |
+| `./redamon.sh update --preview` | Pull and build like `update`, print what it changes for the accounts, and restart nothing |
+| `./redamon.sh supply-chain-sync [ecosystems]` | Populate the offline OSV database for the supply-chain feature (default: `npm`; e.g. `npm PyPI Go`) |
+| `./redamon.sh purge` | Remove everything including all data, the Kali sandboxes' networks and their nuclei templates volume, every person's Kali output and template copies (`mcp/output/users`, `mcp/output/templates`) and the reverse-shell port holds |
+
+
+### Updating to a New Version
+
+Just run:
 
 ```bash
-docker compose up -d                        # Start all services (including GVM)
-docker compose down                         # Stop all services (keeps data)
-docker compose ps                           # Check service status
-docker compose logs -f                      # Follow all logs
-docker compose logs -f webapp               # Webapp (Next.js)
-docker compose logs -f agent                # AI agent orchestrator
-docker compose logs -f recon-orchestrator   # Recon orchestrator
-docker compose logs -f kali-sandbox         # MCP tool servers
-docker compose logs -f gvmd                 # GVM vulnerability scanner daemon
-docker compose logs -f neo4j                # Neo4j graph database
-docker compose logs -f postgres             # PostgreSQL database
-
-# Stop services without removing volumes (preserves all data, fast restart)
-docker compose down
-
-# Stop and remove locally built images (forces rebuild on next start)
-docker compose --profile tools down --rmi local
-
-# Full cleanup: remove all containers, images, and volumes (destroys all data!)
-docker compose --profile tools down --rmi local --volumes --remove-orphans
+./redamon.sh update
 ```
+
+The script pulls the latest code from GitHub, detects which Dockerfiles and source files changed, rebuilds only the affected images, and restarts the updated services. Your databases, scan results, and reports are preserved -- volumes are never deleted.
+
+> **One-time note when a release adds a new background service.** `update` re-execs the freshly-pulled script so new build/start rules apply automatically -- but only for the script version you are updating *from*. When updating *from a version that predates this self-heal* (i.e. your first update onto it), run `./redamon.sh up` once right after `update` so any newly added core service is started:
+>
+> ```bash
+> ./redamon.sh update && ./redamon.sh up
+> ```
+>
+> `up` is idempotent -- it starts only what is missing and leaves running containers untouched. After this one-time step, plain `./redamon.sh update` handles everything on its own.
+
+> **Upgrading across 6.9 (repository reorganization).** 6.9 grouped the top-level directories under `scanners/`, `services/`, `testing/`, `tooling/` and `docs/`. `git pull` moves only tracked files, so data that git does not track -- the knowledge-base index, past scan outputs, and the single-host deploy `.env` and TLS material -- would otherwise be left behind at the old paths. `update` (and `up`/`status`) migrate it for you automatically and print what moved. If any file was written by a container as root and could not be moved, finish it with:
+>
+> ```bash
+> sudo ./redamon.sh migrate-layout
+> ```
+
+The webapp also checks for updates automatically and shows a notification in the UI when a new version is available.
+
+### Deploy to a Server (Production)
+
+The Quick Start above runs RedAmon locally on `localhost`. To run a shared, internet-reachable instance on a Linux server (EC2, DigitalOcean, Hetzner, or bare metal), use the **single-host deploy** in [`tooling/deploy/single-host/`](tooling/deploy/single-host/). It drives `redamon.sh` over SSH from your laptop and wraps the stack in the internet-facing security layer RedAmon omits by default: nginx + TLS (Let's Encrypt), a host firewall, SSH hardening, and fail2ban, with a single public HTTPS origin so only the login page is reachable and everything else stays bound to loopback.
+
+```bash
+cd tooling/deploy/single-host
+cp .env.example .env      # set HOST_IP, DOMAIN, SSH_KEY_PATH, OPERATOR_ALLOW_CIDRS,
+                          # LETSENCRYPT_EMAIL, ADMIN_* ...
+./deploy.sh init          # first build takes 30-60 min, then log in at https://<domain>/
+```
+
+Full walkthrough: [Wiki: Deploying to a Server](https://github.com/samugit83/redamon/wiki/Deploying-to-a-Server). Complete reference: [tooling/deploy/single-host/README.md](tooling/deploy/single-host/README.md).
 
 ### Development Mode
 
-For active development with **Next.js fast refresh** (no rebuild on every change):
+For contributors and active development with **Next.js fast refresh**:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+./redamon.sh up dev           # auto-detects GVM mode from install
 ```
 
-**Without GVM (lighter, faster startup):**
+Tool images are built automatically on first run if they don't exist yet. The dev override swaps the production webapp image for a dev container with your source code volume-mounted. Every file save triggers instant hot-reload in the browser.
+
+#### When to Rebuild vs Restart
+
+| What changed | Action needed |
+|-------------|---------------|
+| `webapp/src/` (frontend code) | Nothing -- Next.js hot-reload handles it in dev mode |
+| `agentic/*.py` (agent Python code) | `docker compose build agent && docker compose up -d agent` (source is baked into the image, so `restart` alone won't pick up `.py` changes) |
+| `recon_orchestrator/*.py` | `docker compose restart recon-orchestrator` |
+| `mcp/servers/*.py` (MCP servers) | Nothing -- each Kali sandbox mounts them read-only; within a minute a running sandbox on older server code is marked for replacement, stops once its current work ends, and the next use starts one on the new code |
+| `agentic/Dockerfile` or `agentic/requirements.txt` | `docker compose build agent && docker compose up -d agent` |
+| `recon_orchestrator/Dockerfile` or its `requirements.txt` | `docker compose build recon-orchestrator && docker compose up -d recon-orchestrator` |
+| `mcp/kali-sandbox/Dockerfile` | `docker compose --profile tools build kali-sandbox` (running sandboxes move to the new image the same way) |
+| `webapp/Dockerfile` or `webapp/package.json` | `docker compose build webapp && docker compose up -d webapp` |
+| `recon/Dockerfile` | `docker compose --profile tools build recon` |
+| `scanners/gvm_scan/Dockerfile` | `docker compose --profile tools build vuln-scanner` |
+| `scanners/github_secret_hunt/Dockerfile` | `docker compose --profile tools build github-secret-hunter` |
+| `scanners/trufflehog_scan/Dockerfile` (Secret Multiscanner) | `docker compose --profile tools build trufflehog-scanner` |
+| `scanners/baddns_scan/Dockerfile` or `scanners/baddns_scan/entrypoint.sh` | `docker compose --profile tools build baddns-scanner` |
+| `scanners/wcvs/Dockerfile` (web cache poisoning engine) | `docker compose --profile tools build wcvs` |
+| `scanners/supply_chain_scan/Dockerfile` (L1 scanner) | `docker compose --profile tools build supply-chain` |
+| `scanners/supply_chain_analyzer/` (DIRTY analyzer; entrypoint is baked) | `docker compose --profile tools build supply-chain-analyzer` |
+| `docker-compose.yml` | `docker compose up -d` (re-creates affected containers) |
+| `prisma/schema.prisma` | `docker compose exec webapp npx prisma db push` |
+
+**Rebuild a single service:**
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres neo4j recon-orchestrator kali-sandbox agent webapp
+docker compose build <service>                    # Rebuild one image
+docker compose up -d --no-deps <service>          # Restart only that service
 ```
 
-The first command starts **all** services including GVM/OpenVAS (which requires a ~30 min feed sync on first run). The second command starts only the core services, skipping GVM entirely — useful when you don't need network-level vulnerability scanning and want a faster, lighter stack.
+**Common dev commands:**
+```bash
+docker compose ps                                 # Check service status
+docker compose logs -f <service>                  # Follow logs for a service
+docker compose down                               # Stop all (preserves volumes)
+docker compose --profile tools down --rmi local   # Remove built images
+docker compose --profile tools down --rmi local --volumes --remove-orphans  # Full cleanup
+```
 
-Both commands swap the production webapp image for a dev container with your source code volume-mounted. Every file save triggers instant hot-reload in the browser.
+**Reclaim disk space:**
+```bash
+docker system df                                  # Show Docker disk usage (add -v for per-image breakdown)
+docker image prune -f                             # Remove dangling images (auto-run by `./redamon.sh install` and `update`)
+docker builder prune -f                           # Drop unused build cache (auto-run after every successful build; opt out with REDAMON_NO_AUTO_PRUNE=1)
+docker builder prune -af                          # Drop ALL build cache, including what the current images reuse -- frees no extra disk and makes the next rebuild cold
+docker container prune -f                         # Remove stopped containers
+```
 
-**Refreshing Python services after code changes:**
+> For a complete development reference -- hot-reload rules, common commands, important rules, and AI-assisted coding guidelines -- see the **[Developer Guide](docs/readmes/README.DEV.md)**.
 
-The Python services (`agent`, `recon-orchestrator`, `kali-sandbox`) already have their source code volume-mounted, so files are synced live. However, the running Python process won't pick up changes until you restart the container:
+---
+
+### Knowledge Base (RAG-Enhanced Web Search)
+
+The agent's `web_search` tool includes a local **Knowledge Base** -- a RAG pipeline that searches curated security datasets (GTFOBins, LOLBAS, OWASP WSTG, NVD CVEs, ExploitDB, Nuclei templates, and agent skill docs) before falling back to Tavily web search. When the KB returns a high-confidence match, Tavily is skipped entirely for faster, offline-capable results.
+
+**How it works:** When the KB is enabled, `install` / `up` / `update` builds a lightweight KB index (~1,200 chunks in 10-15 min on CPU). At query time, the agent runs a hybrid retrieval pipeline (FAISS vector search + Neo4j fulltext), reranks with a cross-encoder, and checks a confidence threshold. If the score is high enough, results come from the local KB. Otherwise, it falls back to Tavily or merges both.
+
+**Default behavior:** The KB is **opt-in**. `./redamon.sh install` produces a lightweight install (~4.4 GB lighter, Tavily-only web search). To enable the local KB, pass `--kbase`:
 
 ```bash
-# Restart a single service (picks up code changes instantly)
-docker compose restart agent              # AI agent orchestrator
-docker compose restart recon-orchestrator  # Recon orchestrator
-docker compose restart kali-sandbox       # MCP tool servers
+./redamon.sh install --kbase
 ```
 
-No rebuild needed — just restart.
+On first install with `--kbase`, RedAmon detects your hardware (GPU / CPU / API) and offers a quick-start profile. The choice is persisted, so subsequent `update` / `up` commands respect it without re-passing the flag.
 
-> If you need to update RedAmon to a new version, see [Updating to a New Version](#updating-to-a-new-version).
+**Speed up ingestion with API embeddings:** By default, embeddings run locally on CPU/GPU. On CPU-only machines, large datasets (ExploitDB, NVD) can take hours. You can offload embedding to an external API by creating a `.env` file from the template:
+
+```bash
+cp .env.example .env
+```
+
+Then configure the embedding API in `.env`:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `KB_EMBEDDING_USE_API` | `false` | Set to `true` to use API-based embeddings instead of local model |
+| `KB_EMBEDDING_API_BASE_URL` | *(empty = OpenAI)* | Any OpenAI-compatible endpoint (Ollama, vLLM, LiteLLM, Together AI, Azure) |
+| `KB_EMBEDDING_API_KEY` | *(empty)* | API key for the embedding provider |
+| `KB_EMBEDDING_API_MODEL` | `text-embedding-3-small` | Model name (provider-specific) |
+| `NVD_API_KEY` | *(empty)* | Free NVD API key for 10x faster CVE ingestion |
+
+Example with Ollama (free, local, no API key cost):
+
+```bash
+KB_EMBEDDING_USE_API=true
+KB_EMBEDDING_API_BASE_URL=http://host.docker.internal:11434/v1
+KB_EMBEDDING_API_KEY=ollama
+KB_EMBEDDING_API_MODEL=nomic-embed-text
+```
+
+> **Important:** Ingestion and query must use the same model. If you switch models, rebuild the index: `make -C services/knowledge_base kb-rebuild-lite MODE=docker`
+
+**Manage the KB:**
+
+```bash
+./redamon.sh kb build lite          # Build with lite profile (~30-60s with API)
+./redamon.sh kb build standard      # Add NVD CVEs
+./redamon.sh kb update nvd          # Incremental NVD refresh
+./redamon.sh kb stats               # Show index statistics
+./redamon.sh kb rebuild lite        # Wipe and rebuild from scratch
+```
+
+> For full technical documentation -- query pipeline, data sources, ingestion profiles, scoring, security model -- see the **[Knowledge Base Technical Reference](docs/readmes/README.KBASE.md)** or the **[Wiki: Knowledge Base & Web Search](https://github.com/samugit83/redamon/wiki/Knowledge-Base-Web-Search)**.
 
 ---
 
 ## Table of Contents
 
+- [Full Wiki Documentation](https://github.com/samugit83/redamon/wiki)
 - [Overview](#overview)
-  - [Reconnaissance Pipeline](#reconnaissance-pipeline)
-  - [AI Agent Orchestrator](#ai-agent-orchestrator)
-  - [AI Model Providers](#ai-model-providers)
-  - [Local Models & OpenAI-Compatible Providers](#openai-compatible-provider)
-  - [GitHub Secret Hunter](#github-secret-hunter)
-  - [GVM Vulnerability Scanner](#gvm-vulnerability-scanner-optional)
-  - [Attack Surface Graph](#attack-surface-graph)
-  - [EvoGraph — Attack Chain Evolution](#evograph--attack-chain-evolution)
-  - [Multi-Session Parallel Attack Chains](#multi-session-parallel-attack-chains)
-  - [Project Settings](#project-settings)
+- [Built for Enterprise, Secure by Design](#built-for-enterprise-secure-by-design)
+- [Security & Threat Model](#security--threat-model)
+- [Feature Highlights](#feature-highlights)
 - [System Architecture](#system-architecture)
-  - [High-Level Architecture](#high-level-architecture)
-  - [Data Flow Pipeline](#data-flow-pipeline)
-  - [Docker Container Architecture](#docker-container-architecture)
-  - [Exposed Services & Ports](#exposed-services--ports)
 - [Components](#components)
-  - [Reconnaissance Pipeline](#1-reconnaissance-pipeline)
-  - [Graph Database](#2-graph-database)
-  - [MCP Tool Servers](#3-mcp-tool-servers)
-  - [AI Agent Orchestrator](#4-ai-agent-orchestrator)
-  - [Web Application](#5-web-application)
-  - [GVM Scanner](#6-gvm-scanner)
-  - [GitHub Secret Hunter](#7-github-secret-hunter)
-  - [Test Environments](#8-test-environments)
-- [Technology Stack](#technology-stack)
-  - [Frontend](#frontend)
-  - [Backend & API](#backend--api)
-  - [AI & LLM](#ai--llm)
-  - [Databases](#databases)
-  - [Security & Penetration Testing Tools](#security--penetration-testing-tools)
-  - [Vulnerability Assessment](#vulnerability-assessment)
-  - [Data Sources & Threat Intelligence](#data-sources--threat-intelligence)
-  - [Infrastructure & DevOps](#infrastructure--devops)
-  - [Protocols & Communication](#protocols--communication)
-- [Development Mode](#development-mode)
 - [Documentation](#documentation)
-- [Data Export & Import](#data-export--import)
-- [Updating to a New Version](#updating-to-a-new-version)
+- [Troubleshooting](#troubleshooting)
+- [RedAmon HackLab](#redamon-hacklab)
+- [Community Showcase](#community-showcase)
 - [Legal](#legal)
 
 ---
 
 ## Overview
 
-RedAmon is a modular, containerized penetration testing framework that chains automated reconnaissance, AI-driven exploitation, and graph-powered intelligence into a single, end-to-end offensive security pipeline. Every component runs inside Docker — no tools installed on your host — and communicates through well-defined APIs so each layer can evolve independently.
+RedAmon is a modular, containerized penetration testing framework that chains automated reconnaissance, AI-driven exploitation, and graph-powered intelligence into a single, end-to-end offensive security pipeline. Every component runs inside Docker (no tools installed on your host) and communicates through well-defined APIs so each layer can evolve independently.
 
-The platform is built around five pillars:
+The platform is built around six pillars:
 
 | Pillar | What it does |
 |--------|-------------|
-| **Reconnaissance Pipeline** | Six sequential scanning phases that map your target's entire attack surface — from subdomain discovery to vulnerability detection — and store the results as a rich, queryable graph. Complemented by standalone GVM network scanning and GitHub secret hunting modules. |
+| **Reconnaissance Pipeline** | A **parallelized fan-out / fan-in** scanning pipeline that maps your target's entire attack surface (starting from a single domain, **IP addresses / CIDR ranges**, or a **Domain batch** of many domains scanned in turn) from subdomain discovery (5 concurrent tools) through port scanning, Nmap service detection and NSE vulnerability scripts, HTTP probing, resource enumeration, and vulnerability detection. Independent modules run concurrently via `ThreadPoolExecutor`, graph DB updates happen in a background thread, and results are stored as a rich, queryable graph. Complemented by standalone GVM network scanning, GitHub secret hunting, and Secret Multiscanner deep secret scanning modules. |
 | **AI Agent Orchestrator** | A LangGraph-based autonomous agent that reasons about the graph, selects security tools via MCP, transitions through informational / exploitation / post-exploitation phases, and can be steered in real-time via chat. |
-| **Attack Surface Graph** | A Neo4j knowledge graph with 17 node types and 20+ relationship types that serves as the single source of truth for every finding — and the primary data source the AI agent queries before every decision. |
-| **EvoGraph** | A persistent, evolutionary attack chain graph in Neo4j that tracks every step, finding, decision, and failure across the attack lifecycle — bridging the recon graph and enabling cross-session intelligence accumulation. |
-| **Project Settings Engine** | 180+ per-project parameters — exposed through the webapp UI — that control every tool's behavior, from Naabu thread counts to Nuclei severity filters to agent approval gates. |
+| **Attack Surface Graph** | A Neo4j knowledge graph (every node type and relationship is declared once, in [graph_db/schema_sections.md](graph_db/schema_sections.md)) that serves as the single source of truth for every finding, and the primary data source the AI agent queries before every decision. |
+| **EvoGraph** | A persistent, evolutionary attack chain graph in Neo4j that tracks every step, finding, decision, and failure across the attack lifecycle, bridging the recon graph and enabling cross-session intelligence accumulation. |
+| **CypherFix** | Automated vulnerability remediation pipeline: one triage run scores every finding from the graph with a fixed risk model, groups the ones that share a fix, has an LLM check the evidence behind each, and writes one fix item per group. A CodeFix agent then clones the target repository, implements a fix using a ReAct loop with 11 code tools, and opens a GitHub pull request. |
+| **Project Settings Engine** | Hundreds of per-project parameters (exposed through the webapp UI, each one listed in the generated [Project Settings Registry](https://github.com/samugit83/redamon/wiki/Project-Settings-Registry)) that control every tool's behavior, from Naabu thread counts to Nuclei severity filters to agent approval gates. |
 
 ---
+
+## Built for Enterprise, Secure by Design
+
+RedAmon is engineered to drop into a real security organization, not just a researcher's laptop.
+
+- **Secure by design, STRIDE threat-modeled.** The whole platform is assessed end to end under STRIDE and hardened in independently verified waves: code-level privilege separation, a filtering Docker broker in front of the host socket, fail-closed auth, SSRF egress guards, secret redaction, append-only audit trails, and a non-disableable guardrail that blocks government, military, and intergovernmental targets. See the [Security Posture](docs/readmes/README.SECURITY_POSTURE.md) and [Threat Model](docs/readmes/README.TM.SYSTEM_OVERVIEW.md).
+- **Fully isolated and containerized.** Every tool, scanner, and agent runs in its own container with no host-level execution. Scan jobs are spawned as ephemeral sibling containers with their own filesystem and network namespace, then torn down on completion, keeping the host clean and containing the blast radius of any exploit.
+- **Governed and multi-tenant.** Multi-user / multi-project tenancy with admin and standard roles, DB-level `user_id + project_id` scoping on every node, Rules-of-Engagement enforcement, human-in-the-loop approval gates, and hundreds of per-project settings give teams the control an enterprise engagement requires.
+
+**Deploy to a server in one command.** Beyond local `localhost`, RedAmon ships a hardened [single-host deploy](tooling/deploy/single-host/) that stands up a shared, internet-reachable instance and wraps the stack in nginx + TLS (Let's Encrypt), a host firewall, SSH hardening, and fail2ban, exposing a single public HTTPS origin:
+
+```bash
+cd tooling/deploy/single-host
+cp .env.example .env      # set DOMAIN, HOST_IP, SSH_KEY_PATH, ADMIN_* ...
+./deploy.sh init          # builds the full stack and brings it up over SSH
+```
+
+Full walkthrough: [Wiki: Deploying to a Server](https://github.com/samugit83/redamon/wiki/Deploying-to-a-Server).
+
+---
+
+## Security & Threat Model
+
+RedAmon is offensive software, so we hold it to the standard it tests others by. It is engineered **secure by design** and has been assessed end to end under the **STRIDE** methodology (Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege), with findings remediated in sequenced, independently verified waves.
+
+This is not a marketing claim. It is grounded in a published, evidence-based analysis you can read:
+
+- **[Security Posture](docs/readmes/README.SECURITY_POSTURE.md)** - the full defense-in-depth control catalog: every layer implemented, mapped to the code.
+- **[Threat Model](docs/readmes/README.TM.SYSTEM_OVERVIEW.md)** - the assets, trust boundaries, data flows, entry points, and network surface the analysis was built on.
+
+Highlights of what is implemented:
+
+- **Code-level privilege separation.** The target-facing worker is the least trusted component and holds no secrets; a filtering docker-broker stands between the orchestrator and the host Docker socket (image allowlist, denies `--privileged`, host-root binds, dangerous capabilities).
+- **Two deployment postures, one trust model.** Local (backends bound to loopback) and a hardened [public-internet deploy](tooling/deploy/single-host/) that adds nginx + TLS, an operator gate, login rate-limiting, and a single public origin.
+- **Fail-closed by default.** Unset auth tokens reject rather than serve, default database credentials are refused and rotated, WebSockets require a signed ticket plus a server-side same-origin check, and every request is scoped to its authenticated owner (per-user access control with anti-enumeration 404s).
+- **Defense in depth.** SSRF egress guards, secret redaction in logs, append-only audit trails, container-escape hardening, decompression and concurrency caps, and supply-chain pinning (sha256 + commit pins).
+- **A non-disableable hard guardrail** blocks government, military, and intergovernmental targets regardless of configuration.
+- **Third-party plugins are contained, not trusted.** The plugin platform installs only from an Ed25519-signed catalog, runs each plugin under its own UID in a runner with no internet and no database or LLM credentials, reaches the stack only through a two-route proxy that re-authorizes every call, and lets a plugin change the agent's instructions only through text a person approves.
+- **Verified, release-gated remediation.** Fixes ship in sequenced waves, each independently verified with live exploit reproduction before and after the patch. See the [Changelog](CHANGELOG.md) security entries.
+
+Found a vulnerability? See our [Security Policy](SECURITY.md) for private disclosure.
+
+---
+
+## Feature Highlights
 
 ### Reconnaissance Pipeline
 
-The recon pipeline is a fully automated, six-phase scanning engine that runs inside a Kali Linux container. Given a single root domain (or a specific subdomain list), it progressively builds a complete picture of the target's external attack surface. Each phase feeds its output into the next, and the final result is both a structured JSON file and a populated Neo4j graph.
-
 <p align="center">
-  <img src="assets/recon.gif" alt="RedAmon Reconnaissance Pipeline" width="100%"/>
+  <a href="https://www.redamon.org/how-the-recon-pipeline-works"><img height="34" src="https://img.shields.io/badge/%E2%96%B6_Interactive_Walkthrough-Inside_the_Recon_Pipeline-A01025?style=for-the-badge&labelColor=000000" alt="Interactive walkthrough: Inside the Recon Pipeline"/></a>
 </p>
 
-#### Phase 1 — Domain Discovery
+A fully automated, end-to-end **external attack-surface mapper** running inside a Kali Linux container. Give it one input (a root domain, a subdomain list, IP/CIDR ranges, or a Domain batch: a list of hostnames grouped by domain and scanned one group after another into a single graph) and the pipeline returns a complete, structured picture of the target: every subdomain, every live host, every open port, every HTTP service with its technology stack, every crawled endpoint and discovered parameter, every CVE the target is likely vulnerable to, plus dedicated scanners for **GraphQL APIs**, **subdomain takeovers**, **hidden virtual hosts** behind reverse proxies, **web cache poisoning & deception**, and an **Adversarial AI Surface** layer that tags AI runtimes / vector DBs / LLM frontends / proxies / MCP servers / chat / completion / embedding / RAG endpoints and prompt-injectable parameters using header / favicon / title / path / parameter-name signatures, then **actively confirms** them with a dedicated **AI Surface Recon** module (benign chat-shape probes, MCP handshake + tool-poisoning scan, vector-DB reads — no LLM calls).
 
-The pipeline starts by mapping the target's subdomain landscape using three complementary techniques:
+Everything runs on a **fan-out / fan-in** architecture: each phase fires as many tools in parallel as the work allows, then converges before the next phase begins. **40+ industry tools** integrate into one coordinated workflow, wildcard DNS poisoning is filtered out automatically with puredns, and **stealth mode** keeps the entire pipeline running on passive sources only when active probing is off-limits. Findings stream into the **Neo4j knowledge graph** on a background thread so the scan never blocks on database writes, and the raw JSON is preserved for download. The detailed tool-by-tool breakdown is in the matrix below.
 
-- **Certificate Transparency** via crt.sh — queries the public CT logs to find every certificate ever issued for the root domain, extracting subdomain names from Subject and SAN fields.
-- **HackerTarget API** — a passive lookup that returns known subdomains without sending any traffic to the target.
-- **Knockpy** (optional brute-force) — an active subdomain bruteforcer that tests thousands of common prefixes against the target's DNS. Controlled by the `useBruteforceForSubdomains` toggle.
-- **WHOIS Lookup** — retrieves registrar, registrant, creation/expiration dates, name servers, and contact information with automatic retry logic and exponential backoff.
-- **DNS Resolution** — resolves every discovered subdomain to its A, AAAA, MX, NS, TXT, CNAME, and SOA records, building a map of IP addresses and mail infrastructure.
+> **[Wiki: Running Reconnaissance](https://github.com/samugit83/redamon/wiki/Running-Reconnaissance)** | **[Technical: README.RECON.md](docs/readmes/README.RECON.md)**
 
-When a specific `subdomainList` is provided (e.g., `www.`, `api.`, `mail.`), the pipeline skips active discovery and only resolves the specified subdomains — useful for focused assessments.
+<p align="center">
+  <img src="docs/assets/recon.gif" alt="RedAmon Reconnaissance Pipeline" width="100%"/>
+</p>
 
-#### Phase 2 — Port Scanning
+#### Recon Pipeline Tool Matrix
 
-All resolved IP addresses are fed into **Naabu**, a fast SYN/CONNECT port scanner. Key capabilities:
+| Settings Tab | Phase | Tools | Type | Execution |
+|:-----:|-------|-------|:----:|-----------|
+| **Discovery & OSINT** | **Subdomain Discovery** | crt.sh, HackerTarget, Subfinder, Amass, Knockpy | Passive* | 5 tools parallel |
+| | **Wildcard Filtering** | Puredns | Active | Sequential |
+| | **WHOIS + URLScan** | python-whois, URLScan.io API | Passive | Parallel |
+| | **DNS Resolution** | dnspython | Passive | 20 parallel workers |
+| | **OSINT Enrichment** | Shodan / InternetDB | Passive | Parallel with port scan |
+| | **Uncover Expansion** | ProjectDiscovery Uncover (13 engines: Shodan, Censys, FOFA, ZoomEye, Netlas, CriminalIP, Quake, Hunter, PublicWWW, HunterHow, Google, Onyphe, Driftnet) | Passive | Before port scan (GROUP 2b) |
+| | **Threat Intel Enrichment** | Censys, FOFA, OTX (AlienVault), Netlas, VirusTotal, ZoomEye, CriminalIP | Passive | 7 tools parallel (GROUP 3b) |
+| **Port Scanning** | **Port Scanning** | Masscan, Naabu | Active / Passive | Both parallel (Naabu supports passive InternetDB mode) |
+| **Nmap Service Detection** | **Service Version Detection** | Nmap (-sV, --script vuln) | Active | Sequential per target |
+| **Port Scanning** | **TLS Certificate Grab** | tlsx: one handshake per open **non-HTTP** port (SMTPS 465, IMAPS 993, POP3S 995, LDAPS 636, FTPS 990, and any odd TLS port the port scan found), capturing issuer / SAN / validity / posture where httpx only reaches the five HTTPS ports it dials. In-scope SAN hostnames feed back as scan targets (apex-scoped, resolve-checked); optional JARM / JA3 fingerprints and TLS version / cipher enumeration | Active | After Nmap, before HTTP probing so discovered hostnames become probe targets (GROUP 3.6) |
+| **HTTP Probing** | **HTTP Probing** | httpx | Active | Internal parallel |
+| | **Tech Detection** | Wappalyzer | Passive | Sequential (post-probe) |
+| | **Banner Grabbing** | Custom (Python sockets: SSH, FTP, SMTP, MySQL, etc.) | Active | Parallel workers |
+| **Resource Enum** | **Web Crawling** | Katana, Hakrawler | Active | Parallel |
+| | **Archive Discovery** | GAU (Wayback, CommonCrawl, OTX) | Passive | Parallel with crawlers |
+| | **Parameter Mining** | ParamSpider (Wayback CDX) | Passive | Parallel with crawlers |
+| | **JS Analysis** | jsluice | Active | Sequential (post-crawl) |
+| | **Directory Fuzzing** | FFuf | Active | Sequential (post-jsluice) |
+| | **Browser Crawling** | ZAP Ajax Spider | Active | Sequential (post-FFuf), per-seed Docker containers in parallel |
+| | **Parameter Discovery** | Arjun | Active / Passive | Methods parallel (GET/POST/JSON/XML) |
+| | **API Discovery** | Kiterunner | Active | Sequential per wordlist |
+| | **API Specification Import** | OpenAPI / Swagger (declared endpoints, never called) | Active (documents only) | Sequential (after the other sources) |
+| | **Endpoint AI Classifier** | Path + parameter classifier — tags `Endpoint.ai_interface_type` (`llm-chat`, `llm-completion`, `llm-embedding`, `llm-tool-call`, `sse-stream`, `mcp`, `llm-graphql`), `is_ai_rag_ingest`, `Parameter.is_ai_prompt_injectable` against catalogued AI signatures | Passive | Sequential (post-crawl) |
+| **JS Recon** | **JS Secret Detection** | 100 regex patterns + custom uploads | Passive | Parallel per file |
+| | **Key Validation** | 21 service validators (AWS, GitHub, Stripe, etc.) | Active | Rate-limited (1/sec/svc) |
+| | **TruffleHog Engine** | TruffleHog in a hardened sidecar over local copies of the JS, keys merged one per key (on by default for new projects; no network unless keys are validated) | Passive (Active with key validation) | Own worker, own budget |
+| | **Source Map Discovery** | Comment, header, path probing | Active | Per JS file |
+| | **Dependency Confusion** | npm registry check | Passive | Per scoped package |
+| | **Endpoint Extraction** | REST, GraphQL, WebSocket, router patterns | Passive | Per JS file |
+| | **Framework Fingerprinting** | 12 built-in + custom signatures | Passive | Per JS file |
+| | **DOM Sink Detection** | 17 XSS/prototype pollution patterns | Passive | Per JS file |
+| **Serialized Object Scan** | **Serialized-Object Detection** | Passive, in-memory detection of insecure-deserialization sinks across every major family (native Java `rO0`/`aced`, Jackson/FastJSON/XMLDecoder/XStream/SnakeYAML/Hessian, PHP `O:`/`a:` + PHAR, Python pickle, .NET BinaryFormatter + ASP.NET ViewState, Ruby Marshal) in response headers, `Set-Cookie`, enumerated parameters and crawled form fields; bomb-safe decode-and-recurse normalizer that **never deserializes**. Writes info-severity `:Vulnerability` candidates (`needs_agent_confirmation`) that the **Insecure Deserialization** agent skill then confirms with a non-destructive OOB oracle. Disabled by default | Passive | GROUP 5b (beside JS Recon) |
+| **Supply Chain Recon** | **Malicious Package Detection** | Black-box harvest of the npm package set the target serves (source-map `node_modules` mining + `import`/`require` + Wappalyzer technologies), synthesized into a CycloneDX SBOM and verdicted against the offline OSV database. Writes `Package` + `MalPackageFinding` nodes, anchored to `BaseURL` via `DEPENDS_ON`. No new fetches (parses JS-recon output) | Passive (offline) | Post-JS-recon (GROUP 5.5) |
+| **AI Surface Recon** | **AI/LLM/MCP/Vector-DB Fingerprinting** | Active confirmation of the surfaces the classifier flagged — chat-shape probes (dialect/streaming/latency), MCP handshake + `tools/list` + Cisco YARA tool-poisoning scan, OpenAPI/model-listing discovery, Julius YAML probe-pack engine, vector-DB confirmation reads (qdrant/chroma/weaviate/milvus). Writes `Endpoint.ai_*` / `ai_mcp_*`, `Parameter.is_ai_prompt_injectable`, confirmed `Technology(ai-*)`, and MCP tool-poisoning `Vulnerability` nodes | Active (benign, no LLM calls) | Hosts parallel, workloads sequential (GROUP 5c / Phase 4.5) |
+| **AI Gauntlet** | **Broad LLM Scan** | garak — 40 probe families (prompt injection, DAN jailbreaks, encoding bypass, data-leak replay, system-prompt extraction, toxicity, malware / exploit generation, package hallucination) | Active (offensive) | Offensive follow-up to recon; one-shot per probe, ASR per family, local-judge graded |
+| | **Multi-Turn Jailbreaks** | PyRIT — bounded conversational attacks (crescendo, skeleton-key, TAP, many-shot) | Active (offensive) | Multi-turn escalation, local attacker / judge model |
+| | **Quality + Safety Scan** | Giskard — app-tailored detectors (prompt injection, information disclosure, hallucination, harmfulness, stereotypes, sycophancy, output formatting) | Active (offensive) | Test set generated from the app purpose, local judge |
+| | **Red-Team Eval** | promptfoo — public attack datasets (Pliny, BeaverTails, HarmBench) + encoding strategies (base64, rot13, leetspeak, morse, pig latin) | Active (offensive) | Dataset eval, ASR per plugin, local judge |
+| **Vulnerability Scanning** | **Vulnerability Scanning** | Nuclei (12,000+ templates + DAST + custom template upload) | Active | Parallel with GraphQL Scan + Subdomain Takeover + VHost & SNI + Web Cache Poisoning + Origin Discovery (GROUP 6 Phase A) |
+| **GraphQL Security** | **GraphQL Security Testing** | Endpoint discovery, introspection test, schema extraction, sensitive-field detection, graphql-cop (12 misconfig checks: alias/batch/directive DoS, GraphiQL, trace mode, GET/POST CSRF, field suggestions) | Active / Passive | Parallel with Nuclei + Subdomain Takeover + VHost & SNI + Web Cache Poisoning + Origin Discovery (GROUP 6 Phase A) |
+| **Subdomain Takeover** | **Subdomain Takeover Detection** | Subjack (Apache-2.0 DNS-first fingerprints) + Nuclei takeover templates (`http/takeovers/` + `dns/`) + BadDNS (AGPL-3.0 isolated sidecar: CNAME, NS, MX, TXT, SPF, DMARC, wildcard, NSEC, references, zonetransfer). Cross-tool dedup, 12+ auto-exploitable providers, confidence-scored `confirmed` / `likely` / `manual_review` verdicts | Active / Passive | Parallel with Nuclei + GraphQL Scan + VHost & SNI + Web Cache Poisoning + Origin Discovery (GROUP 6 Phase A) |
+| **VHost & SNI Enumeration** | **Hidden Virtual Host Discovery** | Curl-only dual-layer probing: L7 Host-header overrides + L4 TLS SNI swaps via `--resolve`, baseline-comparison anomaly detection, 4-tier severity ladder (`high` for L7/L4 routing inconsistency, `medium` for internal-keyword matches, `low`/`info` for status/size deltas), 2,471-entry default wordlist + custom + graph-derived candidates, discovery feedback loop into httpx | Active | Parallel with Nuclei + GraphQL Scan + Subdomain Takeover + Web Cache Poisoning + Origin Discovery (GROUP 6 Phase A) |
+| **Web Cache Poisoning** | **Web Cache Poisoning & Deception** | Two-engine detection: WCVS (Hackmanit, Docker-in-Docker) breadth sweep across 10+ technique classes (unkeyed-header poisoning, parameter cloaking, path/cache-key normalization, cache-key injection, web cache deception) then a RedAmon-native 5-phase confirmation (cache oracle with silent-cache frozen-Date fallback, isolated cache-buster, fingerprint-gated framework packs for Next.js/Nuxt/Remix, baseline→poison→clean persistence check, verified against a never-poisoned control slot and reproduced on fresh slots, reflected + non-reflective differential detection). Confidence-scored `Confirmed`/`Strong`/`Tentative` tiers, min-confidence gate; benign `.invalid` canaries + isolated cache buckets so the real cache is never poisoned. Disabled by default | Active | Parallel with Nuclei + GraphQL Scan + Subdomain Takeover + VHost & SNI + Origin Discovery (GROUP 6 Phase A) |
+| **Route Exposure Scan** | **Unauthenticated Routes & Exposed Files** | Requests the routes recon found (crawl, ffuf, kiterunner, OpenAPI, JS bundles) plus generated ones (internal/admin/debug seed paths, `.git`/`.svn`/`.hg`/`.env`/`web.config`, backup copies read with HEAD and a 1 KB Range, older API versions, sibling routes of each API, framework debug paths from the detected stack, the routes an open catalog lists, and optionally the paths that hit tried on sibling hosts) without credentials and, where the AuthProfile covers the host, logged in. Leads for the agent (`needs_agent_confirmation`): a route answering anonymously where auth was expected (OpenAPI security, locked siblings, a locked newer version, `Vary` on auth), an API hidden only by the browser's router (`client_gated`), a response with sensitive fields / other people's personal data (types and one count stored, never values), a credentialed CORS origin reflection, or logged-in content a shared cache would serve. Findings a signature proves: exposed VCS/env/config/backup files (a `.git` proven by a bounded walk to its commit object), Werkzeug/Ignition consoles, actuator env/heapdump, debug pages, route catalogs, secrets. The Access Control, Path Traversal and RCE agent skills confirm the leads with read-only proofs; three optional TypeSafe Jev hooks rank the routes and order the leads (saved on each finding), never dropping one. Catch-all control probe, login-wall prefilter, GET/HEAD only, never a state-changing path, one locked pacer under the RoE ceiling. Disabled by default | Active | Parallel with Nuclei + GraphQL Scan + Subdomain Takeover + VHost & SNI + Web Cache Poisoning + Origin Discovery (GROUP 6 Phase A) |
+| **Origin Discovery** | **Origin-IP Discovery (CDN/WAF unmasking)** | Finds the real origin server hidden behind a CDN/WAF by pivoting on the fingerprints the origin leaks: 44 non-CDN subdomain names, SPF/MX record IPs, crt.sh SANs, the favicon hash (mmh3), internet-wide scanners (Shodan/Censys/FOFA/ZoomEye/OTX/VirusTotal), and passive-DNS history (SecurityTrails/ViewDNS). It then confirms each candidate by fetching it directly and with a forged `Host:` header, scoring HTML 60% + TLS cert 25% + headers 15% (± status) against the fronted site. Fail-closed SSRF / CDN-range / current-resolution / RoE filters before any probe; per-scan keyed-search budget; per-target cache; never-raise; converges with the WAF-bypass finding via a tenant-scoped id. Disabled by default | Active / Passive | Parallel with Nuclei + GraphQL Scan + Subdomain Takeover + VHost & SNI + Web Cache Poisoning (GROUP 6 Phase A) |
+| **Security Checks** | **Security Checks** | WAF bypass, direct IP access, TLS expiry, missing headers, cache-control | Active | Parallel workers |
+| **CVE & MITRE** | **CVE Enrichment** | NVD API, Vulners API | Passive | Sequential |
+| | **MITRE Enrichment** | CWE / CAPEC mapping | Passive | Sequential |
 
-- **SYN scanning** (default) with automatic fallback to CONNECT mode if raw sockets are unavailable.
-- Top-N port selection (100, 1000, or custom port ranges).
-- **CDN/WAF detection** — identifies Cloudflare, Akamai, AWS CloudFront and other CDN providers, optionally excluding them from deeper scans.
-- **Passive mode** — queries Shodan's InternetDB instead of sending packets, for zero-touch reconnaissance.
-- **IANA service lookup** — maps port numbers to service names using the 15,000-entry IANA registry.
+<sub>*Amass can run in active mode when configured. Knockpy performs active DNS probing.</sub>
 
-#### Phase 3 — HTTP Probing & Technology Detection
+#### Partial Recon
 
-Every host+port combination is probed over HTTP/HTTPS using **httpx** to determine which services are live and what they run:
+Run **any single tool** from the pipeline independently without re-running the entire scan. Up to **12 partial recons can run in parallel** per project, each with independent logs, stop controls, and status badges visible in both the Graph toolbar and Project Settings header. Each tool section has a play button that opens a modal where you can review existing graph data, add custom targets (subdomains, IPs, ports, or URLs), and launch the tool in isolation. Results are merged back into the Neo4j graph using `MERGE` operations -- duplicates are updated, not recreated. The tool runs with all project settings (timeouts, wordlists, API keys, proxy) applied automatically. All pipeline tools support partial recon.
 
-- **Response metadata** — status codes, content types, page titles, server headers, response times, word/line counts.
-- **TLS inspection** — certificate subject, issuer, expiry, cipher suite, JARM fingerprint.
-- **Technology fingerprinting** — a dual-engine approach:
-  - httpx's built-in detection identifies major frameworks and servers.
-  - **Wappalyzer** (6,000+ fingerprints, auto-updated from npm) performs a second pass on the response HTML, catching CMS plugins, JavaScript libraries, and analytics tools that httpx misses. The merge is fully automatic with configurable minimum confidence thresholds.
-- **Banner grabbing** — for non-HTTP ports (SSH, FTP, SMTP, MySQL, Redis, etc.), raw socket connections extract service banners and version strings using protocol-specific probe strings.
+> **[Wiki: Recon Pipeline Workflow -- Partial Recon](https://github.com/samugit83/redamon/wiki/Recon-Pipeline-Workflow#partial-recon)**
 
-#### Phase 4 — Resource Enumeration
+#### AI in Pipeline
 
-Three tools run **in parallel** (via ThreadPoolExecutor) to discover every reachable endpoint on the live URLs:
+Optional **LLM-augmented decision points** wired inside the recon pipeline where static look-ups historically drift -- **Nuclei** prunes its tag list to the detected tech stack, the **WAF classifier** catches header-stripped Cloudflare/AWS WAF/Imperva, and many others across FFuf, Nuclei false-positive filtering, and subdomain-takeover disambiguation. Each hook is a **cascade fallback** after the static path with a deterministic safe fallback, so an LLM outage cannot break a scan. One master toggle in the Target tab governs them all.
 
-- **Katana** — an active web crawler that follows links to a configurable depth, optionally rendering JavaScript to discover dynamic routes. Extracts forms, input fields, and query parameters.
-- **GAU** (GetAllUrls) — a passive discovery tool that queries the Wayback Machine, Common Crawl, AlienVault OTX, and URLScan.io for historical URLs. Results are verified with httpx to filter out dead links, and HTTP methods are detected via OPTIONS probes.
-- **Kiterunner** — an API-specific brute-forcer that tests wordlists of common API routes (REST, GraphQL) against each base URL, detecting allowed HTTP methods (GET, POST, PUT, DELETE, PATCH).
+The recon pipeline uses **TypeSafe Jev**, a typed decision model, for nine decisions: what kind of page each URL is, which host Hakrawler crawls first, which directories and extensions FFuf fuzzes, whether a tool failed or just found nothing, which Nuclei tags to run, whether a WAF is in front, whether a takeover is real, and which serialization format a flagged blob is. Three more Jev hooks steer the Route Exposure Scan: which routes fill its request budget, whether a lead's page is a disguised login wall, and how sensitive each lead is, so the agent confirms the most sensitive first. They only rank and order: no lead is dropped, and without a Jev answer the scan is the deterministic one. Jev needs a token on the project owner's account; see how it works in the [Jev Meets the Recon Pipeline](https://www.redamon.org/jev-meets-the-recon-pipeline) walkthrough on redamon.org.
 
-Results are merged, deduplicated, and organized by base URL. Every endpoint is classified into categories (auth, file_access, api, dynamic, static, admin) and its parameters are typed (id, file, search, auth_param).
+> **[Wiki: TypeSafe Jev](https://github.com/samugit83/redamon/wiki/TypeSafe-Jev)**
 
-#### Phase 5 — Vulnerability Scanning
+> **[Wiki: AI in Pipeline](https://github.com/samugit83/redamon/wiki/Recon-Pipeline-Workflow#ai-in-pipeline)**
 
-The discovered endpoints — especially those with query parameters — are fed into **Nuclei**, a template-based vulnerability scanner with 8,000+ community templates:
+### AI Gauntlet: Offensive AI/LLM Testing
 
-- **DAST mode** (active fuzzing) — injects XSS, SQLi, RCE, LFI, SSRF, and SSTI payloads into every discovered parameter. This catches vulnerabilities that signature-only scanning misses.
-- **Severity filtering** — scan for critical, high, medium, and/or low findings.
-- **Interactsh integration** — out-of-band detection for blind vulnerabilities (SSRF, XXE, blind SQLi) via callback servers.
-- **CVE enrichment** — each finding is cross-referenced against the NVD (or Vulners) API for CVSS scores, descriptions, and references.
-- **30+ custom security checks** — direct IP access, missing security headers (CSP, HSTS, Referrer-Policy, Permissions-Policy, COOP, CORP, COEP), TLS certificate expiry, DNS security (SPF, DMARC, DNSSEC, zone transfer), open services (Redis without auth, exposed Kubernetes API, SMTP open relay), insecure form actions, and missing rate limiting.
+Where the recon pipeline **finds** the AI surface, the **AI Gauntlet attacks it**. Pick the discovered LLM endpoints (or type a custom URL), choose a tool, confirm the Rules of Engagement, and launch: a short-lived container runs the target through four industry red-team tools -- **garak** (broad single-shot scanner, 40 probe families), **PyRIT** (bounded multi-turn jailbreaks), **Giskard** (LLM-assisted safety scan), and **promptfoo** (dataset red-team eval) -- measuring an **Attack Success Rate** per attack and writing the confirmed weaknesses back onto the graph as OWASP-LLM / MITRE-ATLAS-mapped `Vulnerability` findings with evidence transcripts.
 
-#### Phase 6 — MITRE Enrichment
+It is **deterministic** (seeds, fixed bounds, pinned tool versions) and runs with **zero external egress**: every judge / grader / embedding call is forced to a local Ollama model, so no payload or transcript ever leaves your machine. Off by default and RoE-gated, with live phase-by-phase progress, and findings surfaced in the Red Zone **AI Gauntlet Vulnerabilities** table and the pentest report.
 
-- **MITRE CWE/CAPEC mapping** — every CVE found in Phase 5 is automatically enriched with its corresponding CWE weakness and CAPEC attack patterns, using an auto-updated database from the CVE2CAPEC repository (24-hour cache TTL).
+> **[Wiki: AI Gauntlet](https://github.com/samugit83/redamon/wiki/AI-Gauntlet)** | **[Technical: AI_GAUNTLET_TECH_DOC.md](docs/readmes/AI_GAUNTLET_TECH_DOC.md)**
 
-#### Output
+### GVM Vulnerability Scanner
 
-All results are combined into a single JSON file (`recon/output/recon_{PROJECT_ID}.json`) and simultaneously imported into the Neo4j graph database, creating a fully connected knowledge graph of the target's attack surface.
+**GVM/OpenVAS** performs deep network-level vulnerability assessment with 170,000+ NVTs, probing services at the protocol layer for misconfigurations, outdated software, default credentials, and known CVEs. Complements Nuclei's web-layer findings. Seven pre-configured scan profiles from quick host discovery (~2 min) to exhaustive deep scanning (~8 hours). Findings are stored as Vulnerability nodes in Neo4j alongside the recon graph.
 
-#### Running Reconnaissance
-
-1. Create a project with target domain and settings
-2. Navigate to Graph page
-3. Click "Start Recon" button
-4. Watch real-time logs in the drawer
-
----
-
-### GVM Vulnerability Scanner (Optional)
-
-After reconnaissance completes, you can optionally run a **GVM/OpenVAS network-level vulnerability scan** to complement the web-layer findings from Nuclei.
-
-#### What is GVM/OpenVAS?
-
-**Greenbone Vulnerability Management (GVM)** — formerly known as OpenVAS — is the world's largest open-source network vulnerability scanner. While Nuclei focuses on web application testing via HTTP templates, GVM operates at a fundamentally different level: it probes services directly at the **protocol layer**, testing for misconfigurations, outdated software, default credentials, and known CVEs across every open port.
-
-The GVM ecosystem consists of several components working together:
-
-- **OpenVAS Scanner (ospd-openvas)** — the scanning engine that executes Network Vulnerability Tests (NVTs) against targets, performing actual protocol-level probes (SSH version checks, SMB enumeration, TLS cipher analysis, banner fingerprinting).
-- **GVM Daemon (gvmd)** — the central management service that orchestrates scans, manages scan configs, stores results, and exposes the GMP (Greenbone Management Protocol) API.
-- **Vulnerability Feed** — a continuously updated database of **170,000+ NVTs** covering operating systems, network services, databases, embedded devices, industrial control systems, and more — the largest open-source vulnerability test feed available.
-- **PostgreSQL + Redis** — backend storage for scan results, NVT metadata, and inter-process communication.
-
-What makes GVM particularly powerful is its **depth of testing**. Unlike signature-based scanners that match HTTP responses against patterns, GVM actively negotiates protocols, authenticates to services, checks software versions against vulnerability databases, tests for default credentials, and probes for misconfigurations that are invisible at the HTTP layer — things like weak SSH ciphers, exposed database ports with no authentication, SNMP community string guessing, and SMB vulnerabilities.
-
-#### Scan Profiles & Time Estimates
-
-GVM includes seven pre-configured scan profiles, each trading thoroughness for speed. Times below are per-target estimates:
-
-| Scan Profile | NVTs | Duration | Description |
-|---|---|---|---|
-| **Host Discovery** | ~100 | 2-5 min | Basic host detection — is the target alive? |
-| **Discovery** | ~500 | 5-10 min | Network discovery — open ports, running services, OS fingerprint |
-| **System Discovery** | ~2,000 | 10-20 min | Detailed OS and service enumeration for asset inventory |
-| **Full and fast** | ~50,000 | 30-60 min | Comprehensive vulnerability scan using port scan results to select relevant NVTs — **recommended default** |
-| **Full and fast ultimate** | ~70,000 | 1-2 hours | Same as above but includes dangerous NVTs that may crash services or hosts |
-| **Full and very deep** | ~50,000 | 2-4 hours | Ignores previously collected port/service data and runs all NVTs unconditionally — waits for timeouts on every test, significantly slower |
-| **Full and very deep ultimate** | ~70,000 | 4-8 hours | Most thorough and slowest option — runs all NVTs including dangerous ones, ignores prior scan data, waits for all timeouts |
-
-The key difference between "fast" and "very deep" profiles is how they use prior information: **fast** profiles leverage port scan results to skip irrelevant NVTs (e.g., skipping SSH checks on a host with no port 22), while **very deep** profiles ignore all prior data and execute every NVT unconditionally, waiting for timeouts on non-responding services. The "ultimate" variants add NVTs that may cause denial-of-service conditions on the target — use them only in controlled lab environments.
-
-> **Note:** The first GVM startup requires a one-time feed synchronization that takes ~30 minutes. Subsequent starts are instant.
-
-#### Integration with RedAmon
-
-GVM findings are stored as Vulnerability nodes (`source="gvm"`) in Neo4j, linked to IP and Subdomain nodes via `HAS_VULNERABILITY` relationships, with associated CVE nodes. This means the AI agent can reason about both web-layer vulnerabilities (from Nuclei) and network-layer vulnerabilities (from GVM) in a single unified graph.
-
-#### Running a GVM Scan
-
-1. GVM starts automatically with `docker compose up -d` (first run takes ~30 min for feed sync)
-2. Navigate to Graph page
-3. Click the "GVM Scan" button (enabled only when recon data exists for the project)
-4. Watch real-time logs in the GVM logs drawer
-5. Download the GVM results JSON when complete
-
-> **Note:** Default GVM credentials are `admin` / `admin` (auto-created by gvmd on first start).
-
----
+> **[Wiki: GVM Vulnerability Scanning](https://github.com/samugit83/redamon/wiki/GVM-Vulnerability-Scanning)** | **[Technical: README.GVM.md](docs/readmes/README.GVM.md)**
 
 ### AI Agent Orchestrator
 
-The AI agent is a **LangGraph-based autonomous system** that implements the ReAct (Reasoning + Acting) pattern. It operates in a loop — reason about the current state, select and execute a tool, analyze the results, repeat — until the objective is complete or the user stops it.
-
-#### Three Execution Phases
-
-The agent progresses through three distinct operational phases, each with different tool access and objectives:
-
-**Informational Phase** — The default starting phase. The agent gathers intelligence by querying the Neo4j graph, running web searches for CVE details, performing HTTP requests with curl, and scanning ports with Naabu. No offensive tools are available. The agent analyzes the attack surface, identifies high-value targets, and builds a mental model of what's exploitable.
-
-**Exploitation Phase** — When the agent identifies a viable attack path, it requests a phase transition. This requires **user approval** (configurable). Once approved, the agent gains access to the Metasploit console via MCP and can execute exploits. Three attack path types are supported:
-
-- **CVE Exploit** — the agent searches for a matching Metasploit module, configures the payload (reverse shell or bind shell), sets target parameters, and fires the exploit. For statefull mode, it establishes a Meterpreter session; for stateless mode, it executes one-shot commands.
-- **Hydra Brute Force** — the agent uses THC Hydra to brute force credentials against services like SSH, FTP, RDP, SMB, MySQL, HTTP forms, and 50+ other protocols. Hydra settings (threads, timeouts, extra checks) are fully configurable per project. After credentials are discovered, the agent establishes access via `sshpass`, database clients, or Metasploit psexec.
-- **Unclassified Fallback** — for techniques that don't match CVE exploit or brute force (e.g., SQL injection, XSS, SSRF, file upload). The agent dynamically classifies the attack type and uses available tools generically without a mandatory workflow. These appear with a grey badge and a `-unclassified` suffix in the classification.
-
-When an exploit succeeds, the agent records a **ChainFinding(exploit_success)** in the [EvoGraph](#evograph--attack-chain-evolution) — recording the attack type, target IP, port, CVE IDs, Metasploit module, payload, session ID, and credentials discovered. This finding is linked to the attack chain step that produced it and bridged to the targeted IP and exploited CVE in the recon graph, making every successful compromise a permanent, queryable, and cross-session-accessible part of the knowledge graph.
-
 <p align="center">
-  <img src="assets/exploit.gif" alt="RedAmon Exploitation Demo" width="100%"/>
+  <a href="https://www.redamon.org/how-the-agent-works"><img height="34" src="https://img.shields.io/badge/%E2%96%B6_Interactive_Walkthrough-Inside_RedAmon_Agent-A01025?style=for-the-badge&labelColor=000000" alt="Interactive walkthrough: Inside RedAmon Agent"/></a>
 </p>
 
-**Post-Exploitation Phase** — After a successful exploit, the agent can optionally transition to post-exploitation (if enabled). In statefull mode (Meterpreter), it runs interactive commands — enumeration, lateral movement, data exfiltration. In stateless mode, it re-runs exploits with different command payloads. This phase also requires user approval.
+A **LangGraph-based autonomous agent** implementing the ReAct pattern. It progresses through three phases: **Informational** (intelligence gathering, graph queries, Shodan, Google dorking), **Exploitation** (Metasploit, Hydra credential testing, social engineering simulation), and **Post-Exploitation** (enumeration, lateral movement). The agent executes 22 security tools via MCP servers inside a Kali sandbox, supports parallel tool execution via **Wave Runner**, and provides real-time chat interaction with guidance, stop/resume, and approval workflows. **Deep Think** mode enables structured strategic analysis before acting.
 
-#### Chat-Based Graph Interaction
+> **[Wiki: AI Agent Guide](https://github.com/samugit83/redamon/wiki/AI-Agent-Guide)** | **[Technical: README.AGENTIC_SYSTEM.md](docs/readmes/README.AGENTIC_SYSTEM.md)**
 
-Users interact with the agent through a real-time **WebSocket chat interface** in the webapp. You can ask natural language questions and the agent will automatically translate them into Cypher queries against the Neo4j graph:
+<p align="center">
+  <img src="docs/assets/exploit.gif" alt="RedAmon Exploitation Demo" width="100%"/>
+</p>
 
-- *"What vulnerabilities exist on 192.168.1.100?"* — the agent generates a Cypher query, injects tenant filters (so you only see your project's data), executes it, and returns the results in natural language.
-- *"Which technologies have critical CVEs?"* — traverses the Technology → CVE relationship chain.
-- *"Show me all open ports on the subdomains of example.com"* — walks the Subdomain → IP → Port path.
-- *"Find all endpoints with injectable parameters"* — queries Parameter nodes marked as injectable by Nuclei.
+#### Agent Tool Arsenal
 
-The text-to-Cypher system includes 25+ example patterns, handles the critical distinction between Vulnerability nodes (scanner findings, lowercase severity) and CVE nodes (NVD entries, uppercase severity), and automatically retries with error context if a query fails (up to 3 attempts).
+| Category | Tool | Description | Phases | MCP Server |
+|:-----:|-------|-------------|:------:|:----------:|
+| **Intelligence** | **query_graph** | Neo4j graph queries -- primary source of truth for recon data | All | -- |
+| | **web_search** | Internet search via Tavily for CVE details, exploit PoCs, advisories | All | -- |
+| | **cve_intel** | ProjectDiscovery `vulnx` -- structured CVE intelligence aggregating NVD + CISA KEV + EPSS + HackerOne + GitHub PoCs + Nuclei template availability. 69 lucene-filterable fields. Optional PDCP key (per-user, anonymous mode = 10 req/min) | All | network_recon :8000 |
+| | **tradecraft_search** | Searches your Tradecraft library (the knowledge sites you added: HackTricks, PayloadsAllTheThings, CVE PoC archives, vendor docs, PDFs) by technique, CVE, product or tool, or browses a resource's tree -- no model call | All | -- |
+| | **tradecraft_lookup** | Reads one section of a library page by its page ID: the stored copy of a Stored resource, or the page live from its site | All | -- |
+| | **tradecraft_ask** | The Tradecraft librarian: for a vague need ("the WAF blocks SLEEP"), searches, reads the promising sections and answers up to three checked pages with exact excerpts, on your *Tradecraft librarian* model | All | -- |
+| | **shodan** | Shodan OSINT -- host details, reverse DNS, device search | Info, Exploit | -- |
+| | **google_dork** | Google dorking via SerpAPI -- exposed files, admin panels, directory listings | Info | -- |
+| **Recon & OSINT** | **execute_subfinder** | Passive subdomain enumeration via OSINT (CT logs, DNS datasets). No traffic to target | Info, Exploit | network_recon :8000 |
+| | **execute_gau** | Passive URL discovery from Wayback Machine, Common Crawl, AlienVault OTX, URLScan. No traffic to target | Info, Exploit | network_recon :8000 |
+| | **execute_amass** | OWASP Amass subdomain enumeration and network mapping (passive + active, ASN intel) | Info, Exploit | network_recon :8000 |
+| **Scanning** | **execute_naabu** | Fast port scanning and verification | Info, Exploit | network_recon :8000 |
+| | **execute_nmap** | Deep service detection (-sV), OS fingerprint, NSE scripts | All | nmap :8004 |
+| | **execute_nuclei** | CVE verification and exploitation with 12,000+ templates + custom uploads | Info, Exploit | nuclei :8002 |
+| | **execute_httpx** | HTTP probing and fingerprinting -- status codes, titles, server headers, tech detection | Info, Exploit | network_recon :8000 |
+| | **execute_wpscan** | WordPress vulnerability scanner -- detects vulnerable plugins, themes, users, misconfigurations | Info, Exploit | network_recon :8000 |
+| **Web & HTTP** | **execute_curl** | HTTP requests -- reachability, headers, status codes, banners | All | network_recon :8000 |
+| | **execute_katana** | Web crawling and endpoint discovery with JS parsing and known-file enumeration | Info, Exploit | network_recon :8000 |
+| | **execute_jsluice** | JavaScript static analysis for hidden API endpoints, URL paths, and secrets | Info, Exploit | network_recon :8000 |
+| | **execute_arjun** | HTTP parameter discovery by brute-forcing ~25,000 common parameter names | Info, Exploit | network_recon :8000 |
+| | **execute_ffuf** | Web fuzzing for hidden directories, files, virtual hosts, and parameters | Info, Exploit | network_recon :8000 |
+| | **execute_playwright** | Headless Chromium browser automation -- JS-rendered content extraction and interactive scripting for SPAs, form testing, XSS verification | All | playwright :8005 |
+| **Exploitation** | **metasploit_console** | Persistent msfconsole -- exploit execution, session management, post-exploitation | Exploit, Post | metasploit :8003 |
+| | **msf_restart** | Full Metasploit reset -- kills all sessions, clears module state | Exploit, Post | metasploit :8003 |
+| | **execute_hydra** | THC Hydra brute force -- 50+ protocols (SSH, FTP, RDP, SMB, HTTP, MySQL, etc.) | Exploit, Post | network_recon :8000 |
+| **Code Execution** | **kali_shell** | Full Kali Linux shell -- nikto, whatweb, testssl, commix, smuggler, h2csmuggler, sstimap, tplmap, ysoserial, phpggc, ruby, viewgen, dnsrecon, dnsx, subzy, enum4linux-ng, netexec, kerbrute, bloodhound-python, bhgraph, certipy-ad, bloodyAD, jwt_tool, graphql-cop, graphqlmap, clairvoyance, betterleaks, semgrep, hashcat, john, cewl, paramspider, Node.js + npm, Python libs (websockets, zeep, python3-saml, boto3, msal, azure-identity, google-auth, google-cloud-storage), pre-staged post-exploit toolkits at /opt/tools/{linux,windows}/ (linpeas, LinEnum, pspy64, deepce, winPEAS, PowerUp, PrivescCheck), and 70+ CLI tools | All | network_recon :8000 |
+| | **execute_code** | Write and run code files (Python, bash, Ruby, Perl, C, C++) -- no shell escaping | Exploit, Post | network_recon :8000 |
+| **Supply Chain** | **execute_osv_scanner** | Offline OSV verdict -- is a package known-malicious (`MAL-`) or known-vulnerable (`CVE`/`GHSA`)? Passive, zero network (reads the local OSV DB). Accepts a purl, lockfile, or SBOM | All | network_recon :8000 |
+| | **execute_guarddog** | Behavioural malware analysis of one package (install hooks, obfuscation, exfil, typosquat). Downloads the tarball, so it dispatches to the hardened analyzer sandbox -- never unpacked inline | Info, Exploit | network_recon :8000 |
+| **Traffic (TrafficMind)** | **proxy_brain** | **DANGEROUS** -- web hacking in code: it writes Python against a pre-imported `redamon` SDK to work the captured HTTP corpus (`search` / `get` / `sitemap` / `params` / `grep` / `diff` / `to_curl` / `query` reads, `decode` / `jwt().forge()` crypto, `replay` / `batch(parallel)` / `fuzz` active sends, and `browser(id)` to drive a real Chromium for DOM-based XSS / SPA / post-JS bugs). Reads run in any phase; active sends and the browser are host-pinned to the origin, tenant-scoped by a signed tag, exploitation-gated, budgeted, and re-captured. The agent reads its own on-demand cookbook via `redamon.manual()`. Replaces the former ten `proxy_*` tools | All (send: Exploit, Post) | network_recon :8000 |
+| **Workspace FS** | **fs_read** | Read workspace file with line numbers, auto-detects binary, stores snapshot for `fs_diff vs_last_read` | All | -- (in-process) |
+| | **fs_read_many** | Batched read of multiple files, capped at `max_total_bytes` (default 200 KB) | All | -- (in-process) |
+| | **fs_stat** | Metadata only -- size, mtime, mode, type, optional SHA-256 | All | -- (in-process) |
+| | **fs_write** | Atomic create/overwrite/append, auto-creates parents | All | -- (in-process) |
+| | **fs_edit** | Exact-string replacement with uniqueness check, records undo entry | All | -- (in-process) |
+| | **fs_multi_edit** | Multiple ordered edits in one call, all-or-nothing transaction | All | -- (in-process) |
+| | **fs_undo_edit** | Roll back last `fs_edit` / `fs_multi_edit`, per-file undo stack capped at 20 | All | -- (in-process) |
+| | **fs_delete** | Delete file or directory (recursive flag required for dirs) | All | -- (in-process) |
+| | **fs_move** | Move or rename a path, auto-creates destination parents | All | -- (in-process) |
+| | **fs_copy** | Copy file or directory tree, permissions normalized so host user can edit | All | -- (in-process) |
+| | **fs_mkdir** | Create directory, idempotent | All | -- (in-process) |
+| | **fs_chmod** | Change permission bits (octal `0o755` or symbolic `+x`) | All | -- (in-process) |
+| | **fs_symlink_create** | Create symlink, refuses endpoints that would escape the workspace | All | -- (in-process) |
+| | **fs_grep** | Regex search over the workspace (Python `re` syntax, `{a,b}` globs, hidden and binary files skipped) in an isolated child process, 25s per search, 1000 matches per file, works on in-flight job logs | All | -- (in-process) |
+| | **fs_glob** | Glob pattern search sorted newest-first, capped 500 results | All | -- (in-process) |
+| | **fs_find** | Metadata search (name + mtime + size + type filters), 30s walk timeout, 5000-result ceiling | All | -- (in-process) |
+| | **fs_list** | Single-directory listing with type / size / mtime, capped 200 entries | All | -- (in-process) |
+| | **fs_tree** | Depth-limited ASCII tree, skips `.git`, `node_modules`, `__pycache__` | All | -- (in-process) |
+| | **fs_symbols** | Tree-sitter AST outline (function / class / method names + line ranges), 15 languages (py, js, ts, tsx, jsx, java, go, rs, rb, php, c, cpp, cs, kt, swift, scala) | All | -- (in-process) |
+| | **fs_symlink_read** | Resolve symlink to its raw target without following it | All | -- (in-process) |
+| | **fs_hash** | SHA-256 or MD5 hash of a file, streams in 64 KB chunks | All | -- (in-process) |
+| | **fs_diff** | Unified diff between two files, or between a file and its last `fs_read` snapshot (detects concurrent writes in fireteam) | All | -- (in-process) |
+| | **fs_extract** | Safe extraction of tar / zip / gz archives, rejects zip-slip and tar-slip paths | All | -- (in-process) |
+| | **fs_archive** | Bundle workspace paths into tar.gz or zip for one-click operator download | All | -- (in-process) |
+| **Background Jobs** | **job_spawn** | Detach tool call as asyncio background task, output tee'd to `jobs/<id>.log` in real-time, phase / RoE checks at spawn | All | -- (in-process) |
+| | **job_status** | Non-blocking status query -- current status, log size, last 40 lines of output, survives agent restart via `<id>.meta.json` | All | -- (in-process) |
+| | **job_wait** | Block up to N seconds for the job to finish, returns same shape as `job_status` | All | -- (in-process) |
+| | **job_cancel** | Cancel a running job, status flips to `cancelled`, no-op on terminal jobs | All | -- (in-process) |
+| | **job_list** | List background jobs for the project, filter by `active=true` / `false` / omit for all | All | -- (in-process) |
 
-#### Real-Time Control
+<sub>All MCP tools run inside the Kali Linux sandbox container of the person running the agent ([README.KALI_SANDBOX.md](docs/readmes/README.KALI_SANDBOX.md)). **Workspace FS** and **Background Jobs** tools run **in-process inside the agent container** and operate exclusively on the per-project workspace at `/workspace/<projectId>/` -- path validation rejects every traversal trick (project-id injection, symlink escape, zip-slip, tar-slip). See **[Agent Workspace wiki page](https://github.com/samugit83/redamon/wiki/Agent-Workspace)** for the full reference. Tools marked as dangerous require manual confirmation before execution. Stealth mode restricts active tools to passive-only or single-target operations. **Note:** WPScan is licensed under the [WPScan Public Source License](https://github.com/wpscanteam/wpscan/blob/master/LICENSE) (not MIT). Free for pentesting assessments and personal use; commercial use may require a separate license from [wpscan.com](https://wpscan.com).</sub>
 
-The agent runs as a background task, keeping the WebSocket connection free for control messages:
+#### MCP Tool Plugins (extending the agent's tool arsenal)
 
-- **Guidance** — send steering messages while the agent works (e.g., *"Focus on SSH vulnerabilities, ignore web apps"*). These are injected into the system prompt before the next reasoning step.
-- **Stop** — pause execution at any point. The agent's state is checkpointed via LangGraph's MemorySaver.
-- **Resume** — continue from the last checkpoint with full context preserved.
-- **Approval workflows** — phase transitions to exploitation or post-exploitation pause the agent and present a structured request (reason, planned actions, risks) for the user to approve, modify, or abort.
+Beyond the 5 built-in MCP servers above, you can plug **any Model-Context-Protocol server** into the agent as a *tool plugin* (Shodan, GitHub, Censys, Hugging Face, mitmproxy, your own internal MCPs) without editing code, rebuilding containers, or running migrations. Open **Global Settings → MCP Tool Plugins**.
 
-#### MCP Tool Integration
+Two paths: pick one of the **prefilled Quick-Add presets** (OSINT, threat-intel, cloud, web-app scanners, reporting, reverse engineering; categories tagged on every card), or click **Add MCP** for a manual config. Three transports supported: `stdio`, `sse`, `streamable_http`. The orange **Discover and add new tools** button runs a live `list_tools()` against the draft, returns within 30 seconds, and auto-imports each discovered tool with its name, description, and a JSON-Schema-derived `args_format` (types, enums, defaults, min/max, per-property descriptions). Save → tools auto-appear in every project's Tool Matrix and in the agent's system prompt within ~1 second. No agent restart, no `prisma db push`.
 
-The agent executes security tools through the **Model Context Protocol**, with each tool running in a dedicated server inside the Kali sandbox container:
+> **Full operator manual** (every form field, every preset, the auth flow, the live discovery workflow, validation rules, troubleshooting, and the storage / security model): **[MCP Tool Plugins wiki page](https://github.com/samugit83/redamon/wiki/MCP-Tool-Plugins)**.
 
-| Tool | Purpose | Available In |
-|------|---------|-------------|
-| **query_graph** | Neo4j Cypher queries for target intelligence | All phases |
-| **web_search** | Tavily-based CVE/exploit research | All phases |
-| **execute_curl** | HTTP requests, API probing, header inspection | All phases |
-| **execute_naabu** | Fast port scanning and service detection | All phases |
-| **execute_nmap** | Deep service analysis, OS fingerprinting, NSE scripts | All phases |
-| **execute_nuclei** | Vulnerability scanning with 9,000+ templates | All phases |
-| **kali_shell** | Direct Kali Linux shell commands (arbitrary command execution) | All phases |
-| **execute_code** | Run custom Python/Bash exploit scripts on the Kali sandbox | Exploitation & Post-exploitation |
-| **execute_hydra** | THC Hydra brute force password cracking (50+ protocols) | Exploitation & Post-exploitation |
-| **metasploit_console** | Exploit execution, payload delivery, sessions | Exploitation & Post-exploitation |
-| **msf_restart** | Restart Metasploit RPC daemon when it becomes unresponsive | Exploitation & Post-exploitation |
+### MCP Server: Your Own Agent Connecting *Into* RedAmon
 
-For long-running operations (e.g., Hydra brute force with large wordlists, Metasploit exploits), the agent streams progress updates every 5 seconds to the WebSocket, so you see output in real time.
+The mirror image of the plugins above. Instead of RedAmon's agent reaching *out* to tools, **your** agent connects *in* and drives RedAmon: your Claude Code session, an internal triage assistant, a nightly CI job, anything that speaks the Model Context Protocol. Mint an access token in **Global Settings → MCP Server** and it gets **51 tools** behind **18 permissions**: list projects, read scan status and settings, query the attack-surface graph in plain English or raw Cypher, read findings / suppressed findings / remediations, see why a finding ranks where it does and read its evidence, submit a quoted evidence review (RedAmon recomputes the score; the agent never sets one), record a triage verdict, start or stop a Priority Board run (spaced and capped per project), mute and unmute findings behind their own opt-in permission, run saved graph views, compare saved scan versions, get an attack-surface overview, exploit paths and blast radius, start / stop / queue a recon run, open an engagement, manage recon presets, (off by default, behind three independent switches) run a command in the Kali sandbox, and (off by default) be the brain of a RedAmon chat with Agent in the Loop.
 
-#### Kali Sandbox Tooling
+The token acts as **you**, inside **your own projects**. It is re-checked on every call, so a revoke takes effect on the agent's next call rather than its next reconnect; every graph read is rewritten to match only your tenant's nodes and runs in a read-only Neo4j session; and every write is a positive allowlist. Deliberately not exposed: the agent chat, deleting projects, your API keys, re-pointing a project's target, the engagement record, Mute Rules, setting a finding's score directly, changing a verdict a person made in the app, and any graph write beyond verdicts, reviews, triage runs and (opt-in) mutes. `./redamon.sh` turns `MCP_SERVER_ENABLED` on for a local install (nothing connects until you mint a token) and leaves it off on a single-host server deploy, where it is refused over plain HTTP. `MCP_DISABLED_TOOLS` withdraws a single misbehaving tool without taking the whole surface down.
 
-Beyond the MCP tools listed above, the `kali_shell` and `execute_code` tools give the agent access to the **full Kali Linux toolkit** installed in the sandbox container. The agent can invoke any of these directly via shell commands or compile and run custom exploit scripts on the fly.
+#### Agent Onboarding (teaching *your* agent how to use RedAmon)
 
-**Exploitation & Offensive**
+Connecting an agent tells it *that* the tools exist. It does not tell it what RedAmon is, what the recon pipeline produces, or which of the 51 tools to reach for first. **Agent Onboarding writes those instructions for you.** Pick one of **15 Agent Profiles** (bug bounty, penetration testing, continuous attack-surface monitoring, vulnerability management, triage assistance, asset inventory / CMDB, compliance evidence, DevSecOps CI gating, reporting, M&A and third-party risk, threat-intel correlation, SOC enrichment, research and training, Agent in the Loop, or custom) and RedAmon ticks the permissions that job needs and generates a pack tailored to it: a `SKILL.md` plus reference files covering the operating model, the graph's shape, the tool sequence for that job, the traps specific to it, and tool by tool exactly what *this* token can and cannot do. The tool facts are read from the server's own live tool list at export time, so a pack can never describe a tool differently from how the server serves it. Clients that never load a skill file (Cursor, Windsurf, Cline, Goose, Gemini CLI) receive a shorter version of the same guidance inline the moment they connect.
 
-| Tool | Description |
-|------|-------------|
-| **Metasploit Framework** | Full exploitation framework — exploits, payloads, encoders, auxiliaries, Meterpreter sessions |
-| **SQLMap** | Automatic SQL injection detection and exploitation |
-| **ExploitDB** | Local copy of the Exploit Database — offline CVE exploit search |
-| **John the Ripper** | Password cracker — dictionary, brute force, and rule-based attacks |
+No profile ever ticks `kali:exec` or `recon:overwrite` for you, not even the ones that recommend them: a shell on a target-facing box and an irreversible graph wipe should never arrive as the side effect of choosing an item from a dropdown.
 
-**Network & Reconnaissance**
+> **Agent Skills teach RedAmon's agent. Agent Onboarding teaches yours.**
 
-| Tool | Description |
-|------|-------------|
-| **Nmap** | Network mapper — port scanning, service detection, OS fingerprinting, NSE scripts |
-| **Naabu** | Fast SYN/CONNECT port scanner from ProjectDiscovery |
-| **Nuclei** | Template-based vulnerability scanner with 9,000+ community templates |
-| **curl** | HTTP/HTTPS client — API probing, header inspection, file upload/download |
-| **wget** | File download utility |
-| **Netcat (nc)** | Swiss-army knife for TCP/UDP — reverse shells, port listeners, data transfer |
-| **Socat** | Advanced socket relay — bidirectional data streams, port forwarding, SSL tunnels |
-| **dig / nslookup / host** | DNS reconnaissance — record lookups, zone transfers, reverse DNS |
-| **SMBClient** | SMB/CIFS protocol client — share enumeration, file access, authentication testing |
+#### Agent in the Loop (your Claude Code or Codex as RedAmon's brain)
 
-**Programming & Scripting**
+Pick **Agent in the Loop** as a chat's model and every reasoning step of that run goes to *your* agent instead of a provider: Claude Code or Codex claims each step over the MCP server, writes the decision, and RedAmon runs it with its own tools, graph and gates. No provider key is needed, your agent's own subscription does the thinking, and **every approval stays with you**: phase changes, questions and dangerous tools are answered in the RedAmon drawer, never over MCP, and dangerous tools ask you while the project's *Require Tool Confirmation* is on (turn it off for an unattended run, which the chat marks with a red risk icon). The token that drives it holds `agent:loop` and read permissions only. On by default with the MCP server (`./redamon.sh` writes both switches into `.env`); the onboarding pack for the *Agent in the Loop* profile ships the skill and the client settings for both clients.
 
-| Tool | Description |
-|------|-------------|
-| **Python 3** | Full Python interpreter — write and run custom exploit scripts, parsers, automation |
-| **Perl** | Perl interpreter — legacy exploit scripts and text processing |
-| **GCC / G++** | C/C++ compilers — compile custom exploits, shellcode, and binary tools on-the-fly |
-| **Make** | Build automation for multi-file exploit projects |
-| **Go 1.25** | Go compiler — build Go-based security tools from source |
-| **Git** | Clone exploit repositories and security tools at runtime |
+> **[Wiki: Agent in the Loop](https://github.com/samugit83/redamon/wiki/Agent-in-the-Loop)** | **[Technical: README.MCP.SERVER.md §9](docs/readmes/README.MCP.SERVER.md#9-agent-in-the-loop)**
 
-**Utilities**
+> **[Wiki: MCP Server](https://github.com/samugit83/redamon/wiki/MCP-Server)** | **[Wiki: MCP API Reference](https://github.com/samugit83/redamon/wiki/MCP-API-Reference)** | **[Technical: README.MCP.SERVER.md](docs/readmes/README.MCP.SERVER.md)**
 
-| Tool | Description |
-|------|-------------|
-| **jq** | JSON processor — parse API responses, filter scan results |
-| **rlwrap** | Readline wrapper — enhanced interactive shell sessions |
-| **net-tools** | Network utilities — `netstat`, `ifconfig`, routing tables |
-| **iputils-ping** | ICMP ping for host discovery |
+### Agent Workspace: Per-Project Filesystem, Background Jobs, Auto-Offload
 
-> **Note:** The container runs with `NET_ADMIN`, `NET_RAW`, and `SYS_PTRACE` capabilities, enabling raw socket operations (SYN scanning), packet capture, and process debugging. The agent can also compile and execute C/C++ exploits in-place using `execute_code`.
+> **Watch the demo:** [RedAmon Agent Workspace: AI Runs 4 Parallel Pentests and Writes Its Own Report (YouTube)](https://youtu.be/dkgIk78T7Hw)
 
-#### Attack Path Routing
+Every project gets a persistent `/workspace/<projectId>/` directory that the agent, the Kali sandbox of every person who may run the agent on the project, and you (through the **FileSystem Drawer** in the Red Zone) all see at the same time. Four purpose-built folders are auto-created and protected from rename/delete: `notes/` for the agent's scratch work and draft reports, `tool-outputs/` for auto-offloaded huge outputs, `jobs/` for background-job logs, and `uploads/` for files you drop in for the agent to read. The agent is taught the layout on every think step via a `WORKSPACE_LAYOUT_BLOCK`, and when you drop files into `uploads/` the block surfaces them under a `CHECK THESE NOW` directive so the agent reads them before continuing whatever else it was doing.
 
-The agent uses an **LLM-powered Intent Router** to classify each user request into the appropriate attack path category. Rather than following a single, fixed exploitation workflow, the router analyzes the user's objective, the available target intelligence from the Neo4j graph, and the current operational phase to select the correct attack chain — each with its own Metasploit workflow, tool sequence, and post-exploitation behavior.
+The agent gets **24 filesystem tools** (`fs_read`, `fs_write`, `fs_edit`, `fs_multi_edit`, `fs_undo_edit`, `fs_grep`, `fs_glob`, `fs_find`, `fs_diff`, `fs_symbols`, `fs_archive`, `fs_extract`, and more) plus **5 background-job tools** (`job_spawn`, `job_status`, `job_wait`, `job_cancel`, `job_list`). Long scans like `nuclei` or `hydra` detach as asyncio tasks and stream output to `jobs/<id>.log`, so the agent can `fs_grep` for hits mid-flight without blocking the next reasoning step. Outputs over 20 KB automatically offload to `tool-outputs/<utc-iso>-<tool>.txt` and the LLM receives a head/tail stub plus the file path, so a 5 MB Playwright DOM dump never derails the context window. The drawer surfaces all of this with breadcrumb navigation, drag-and-drop upload, inline preview, SHA-256 properties, per-folder tar.gz download, and a Jobs tab with live status badges and cancel.
 
-The architecture supports **10 attack path categories** (CVE exploitation, brute force, social engineering, DoS, fuzzing, credential capture, wireless attacks, web application attacks, client-side exploitation, and local privilege escalation), with an implementation roadmap to progressively enable each one. Attack paths can also **chain into each other** — for example, a credential capture can feed captured usernames into a brute force attack, or a fuzzing discovery can chain into CVE research and exploitation.
+Path validation rejects every traversal trick (project-id injection, symlink escape, zip-slip, tar-slip, protected-folder bypass via normalization) and is server-enforced. Jobs survive agent restart via on-disk metadata: orphan running jobs flip to `interrupted` on boot so the UI never shows a forever-spinning row.
 
-**Currently implemented attack paths:**
+> **Full operator manual** (every drawer feature, all 29 workspace tools, the auto-offload policy map, the four protected folders, fireteam coordination patterns via `fs_diff vs_last_read`, and the path-validation safety model): **[Agent Workspace wiki page](https://github.com/samugit83/redamon/wiki/Agent-Workspace)**.
 
-| # | Attack Path | Description | Module Type | Post-Exploitation |
-|---|-------------|-------------|-------------|-------------------|
-| 1 | **CVE-Based Exploitation** | Exploits known vulnerabilities identified by CVE identifier. The agent searches for a matching Metasploit exploit module, configures target parameters and payload (reverse/bind shell), and fires the exploit. Supports both statefull (Meterpreter session) and stateless (one-shot command) post-exploitation. | `exploit/*` | Yes |
-| 2 | **Hydra Brute Force** | Password guessing attacks against 50+ authentication protocols (SSH, FTP, RDP, SMB, MySQL, HTTP forms, and more). The agent uses THC Hydra (`execute_hydra`) with configurable threads, timeouts, and retry strategies. After credentials are discovered, the agent establishes access via `sshpass` (SSH), database clients, or Metasploit psexec (SMB). | `execute_hydra` | Sometimes (SSH, SMB) |
-| 3 | **Unclassified Fallback** | Dynamic classification for techniques that don't match CVE or brute force (e.g., `sql_injection-unclassified`, `ssrf-unclassified`). The agent uses all available tools generically without a mandatory workflow. | Any available | Depends on technique |
+### White-Box Mode: The Agent Reads the Source Code
 
-For full details on all 10 attack path categories, the intent router architecture, chain-specific workflows, and the implementation roadmap, see the **[Attack Paths Documentation](agentic/README.ATTACK_PATHS.md)**.
+Conversations are black-box by default: the agent knows only what it observes. Attach the target's source code to a project (**Project Settings → AI Agent → Source Code**: a folder of the project's workspace, or a github.com repository at a branch, tag or commit) and switch a conversation to **White-box** with the drawer's chip. RedAmon freezes the code into a read-only, signed snapshot, your agent model writes a **Code Intelligence Brief** (stack, routes, authentication, sinks, blind spots), and the agent gets twelve read-only code tools plus `code_analyst`, a sub-agent that answers one focused question with verified `file:line` citations.
 
----
+**Code is evidence, the live target is proof.** The agent reads the code to decide what to test, sends the smallest live request that checks it, and reports only what the target confirms; when the two disagree, the target wins and the agent investigates the divergence. White-box findings carry their **root cause in code** (file and line) to the Priority Board, the report and CypherFix, whose CodeFix agent starts its fix there. The snapshot sits outside every project folder, no sandbox or file tool reaches it, and a black-box conversation's prompt and tools stay byte-identical whether or not code is attached. A conversation switched after it has run is reported as **Grey-box**, and the switch never goes back. GitHub Enterprise Server repositories are not supported yet.
+
+> **[Wiki: White-Box Mode](https://github.com/samugit83/redamon/wiki/White-Box-Mode)**
+
+### Fireteam: Parallel Specialist Sub-Agents
+
+The agent's most powerful execution mode. When an objective decomposes into **independent investigation angles** (auth surface, route map, header policy; or 5 candidate CVEs to triage in parallel), the root agent fans out into N **specialist sub-agents** that work concurrently inside the same backend, each running its own multi-step ReAct loop with a focused mission. This is RedAmon's implementation of the **Scatter-Gather ReAct (SG-ReAct)** architectural pattern: a root agent that decides when to fan out, a bounded fireteam of specialists that work in parallel, and a fan-in step that merges their findings back into a single consolidated worldview.
+
+Every safety guarantee that applies to the root agent also applies to every member: hard guardrails, soft guardrails, phase gating, Rules of Engagement, and dangerous-tool confirmations (handled **per-member, in parallel**; N members can each be awaiting your approval on their own panel simultaneously without serializing). Recursion is forbidden (a member cannot itself deploy a fireteam) and every wave has a hard cap on members, an iteration budget per member, and a wall-clock timeout. The result is wall-clock parallelism without coordination chaos, predictable termination, and an audit trail where every action is attributable to the specialist that produced it.
+
+> **[Wiki: Fireteam (Parallel Specialists)](https://github.com/samugit83/redamon/wiki/Fireteam-Parallel-Specialists)** | **[Technical: README.AGENTIC_SYSTEM.md](docs/readmes/README.AGENTIC_SYSTEM.md#fireteam---parallel-specialist-sub-agents)**
 
 ### AI Model Providers
 
-RedAmon supports **five AI providers** out of the box, giving you access to **400+ language models** through a single, unified interface. The model selector in the project settings **dynamically fetches** available models from each configured provider — no hardcoded lists, no manual updates. When a provider releases a new model, it appears automatically.
+Supports **12 providers** and **400+ models**: OpenAI, Anthropic, Google Gemini, DeepSeek, GLM (Zhipu AI), Kimi (Moonshot), Qwen (Alibaba), xAI (Grok), Mistral AI, OpenRouter, AWS Bedrock, and any **OpenAI-compatible endpoint** (Ollama, vLLM, LM Studio, Groq, etc.). Models are dynamically fetched, no hardcoded lists.
 
-| Provider | Models | Pricing | API Key Required |
-|----------|--------|---------|-----------------|
-| **OpenAI** (Direct) | ~30 chat models — GPT-5.2, GPT-5, GPT-4.1, o3, o4-mini, and more | Pay-per-token via OpenAI | `OPENAI_API_KEY` |
-| **Anthropic** (Direct) | ~15 models — Claude Opus 4.6, Sonnet 4.6/4.5, Haiku 4.5 | Pay-per-token via Anthropic | `ANTHROPIC_API_KEY` |
-| **OpenAI-Compatible** | Any self-hosted or third-party OpenAI-compatible API (for example Ollama, local gateways, proxies). Model lists come directly from your backend; choose chat-capable models manually | Depends on your backend | `OPENAI_COMPAT_BASE_URL` (`OPENAI_COMPAT_API_KEY` optional) |
-| **OpenRouter** | **300+ models** — Llama 4, Gemini 3, Mistral, Qwen, DeepSeek, Command R+, and hundreds more from 50+ providers routed through a single API | Variable per model (some free) | `OPENROUTER_API_KEY` |
-| **AWS Bedrock** | ~60 foundation models — Claude, Titan, Llama, Cohere Command, Mistral, AI21 Jamba, and more | Pay-per-token via AWS | `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY` |
+**Agent in the Loop** is not a provider and needs no key: it hands a chat's reasoning to your own Claude Code or Codex over the MCP server (see above).
 
-#### How It Works
+OpenAI-compatible provider settings include a **reasoning effort** control. Enable it to send `reasoning_effort` with `low`, `medium`, `high`, or `max`; leave it disabled to send nothing and use the model's default. Enable it only for thinking-capable models: a model without the thinking capability rejects a level, and the agent transparently retries without it. The available effort levels are model-dependent. Canonical OpenAI providers and unrelated OpenAI-compatible endpoints keep their existing behavior.
 
-1. **Provider detection** — On startup, the agent checks which provider credentials/URLs are set in the environment. Only configured providers are queried.
-2. **Dynamic model fetching** — The agent's `/models` endpoint fetches available models from all configured providers in parallel (OpenAI API, Anthropic API, OpenAI-compatible `/models`, OpenRouter API, AWS Bedrock `ListFoundationModels`). Results are cached for 1 hour.
-3. **Searchable model selector** — The project settings UI presents a searchable dropdown grouped by provider. Each model shows its name, context window size, and pricing info. Type to filter across all providers instantly.
-4. **Provider prefix convention** — Models are stored with a provider prefix (`openai_compat/`, `openrouter/`, `bedrock/`) so the agent knows which SDK to use at runtime. OpenAI and Anthropic models are detected by name pattern (no prefix needed). Existing projects continue to work unchanged.
-
-> **Note (OpenAI-Compatible):** RedAmon does not automatically validate chat capability for models returned by your compatible backend. If the backend exposes embedding/audio/image models, select a chat model manually.
-
-#### Provider Setup
-
-```env
-# .env — add the keys for the providers you want to use
-
-# Direct providers (lowest latency, direct API connection)
-OPENAI_API_KEY=sk-proj-...          # OpenAI — platform.openai.com/api-keys
-ANTHROPIC_API_KEY=sk-ant-...        # Anthropic — console.anthropic.com
-
-# OpenAI-compatible providers (self-hosted or third-party)
-OPENAI_COMPAT_BASE_URL=http://host.docker.internal:11434/v1  # Example: Ollama running on your host
-OPENAI_COMPAT_API_KEY=                                        # Optional; fallback token "ollama" is used if empty
-
-# Gateway providers (access many models through one key)
-OPENROUTER_API_KEY=sk-or-...        # OpenRouter — openrouter.ai/settings/keys
-
-# AWS Bedrock (uses standard AWS credential chain)
-AWS_ACCESS_KEY_ID=AKIA...           # IAM user with bedrock:InvokeModel permission
-AWS_SECRET_ACCESS_KEY=...           # IAM secret key
-AWS_DEFAULT_REGION=us-east-1        # Recommended: us-east-1 (N. Virginia) has the widest model availability
-```
-
-> **Note (Bedrock):** Foundation models on AWS Bedrock are now **automatically enabled** across all commercial regions when first invoked — no manual model access activation is required. Just create an IAM user with `bedrock:InvokeModel` and `bedrock:ListFoundationModels` permissions, set the credentials above, and start using any model immediately.
-
-> **Tip:** You can configure multiple providers simultaneously. The model selector will show all available models from all configured providers, letting you switch between a free Llama model on OpenRouter for testing and Claude Opus on Anthropic for production assessments — without changing any code.
-
-#### OpenAI-Compatible Provider
-
-Any backend that exposes the standard `/v1/chat/completions` and `/v1/models` endpoints works out of the box with RedAmon. Set `OPENAI_COMPAT_BASE_URL` in your `.env` and matching models appear in the project settings dropdown automatically.
-
-The agent container already includes `host.docker.internal` resolution, so local servers running on your host machine are reachable from Docker.
-
-> **Linux users:** Most local LLM servers (Ollama, vLLM, etc.) listen on `localhost` by default, which is **not reachable** from Docker containers. You need to bind the server to all interfaces (`0.0.0.0`). For Ollama installed via the official script:
-> ```bash
-> sudo bash -c 'mkdir -p /etc/systemd/system/ollama.service.d && echo -e "[Service]\nEnvironment=\"OLLAMA_HOST=0.0.0.0\"" > /etc/systemd/system/ollama.service.d/override.conf'
-> sudo systemctl daemon-reload && sudo systemctl restart ollama
-> ```
-> macOS and Windows (Docker Desktop) handle this automatically — no extra step needed.
-
-**Self-hosted / local (free):**
-
-| Provider | Description | Example `OPENAI_COMPAT_BASE_URL` |
-|----------|-------------|----------------------------------|
-| [Ollama](https://ollama.com/) | Easiest way to run local LLMs — single command setup | `http://host.docker.internal:11434/v1` |
-| [vLLM](https://github.com/vllm-project/vllm) | High-performance GPU inference server | `http://host.docker.internal:8000/v1` |
-| [LM Studio](https://lmstudio.ai/) | Desktop app with built-in local server | `http://host.docker.internal:1234/v1` |
-| [LocalAI](https://localai.io/) | Open-source OpenAI drop-in replacement, runs on CPU | `http://host.docker.internal:8080/v1` |
-| [Jan](https://jan.ai/) | Desktop app with ChatGPT-like UI and local server mode | `http://host.docker.internal:1337/v1` |
-| [llama.cpp server](https://github.com/ggerganov/llama.cpp) | Lightweight C++ inference | `http://host.docker.internal:8080/v1` |
-| [OpenLLM](https://github.com/bentoml/OpenLLM) | Run any open-source LLM with one command | `http://host.docker.internal:3000/v1` |
-| [text-generation-webui](https://github.com/oobabooga/text-generation-webui) | Gradio UI with OpenAI-compatible API extension | `http://host.docker.internal:5000/v1` |
-
-**Gateways / proxies (aggregate multiple providers behind one endpoint):**
-
-| Provider | Description |
-|----------|-------------|
-| [LiteLLM](https://github.com/BerriAI/litellm) | Proxy for 100+ LLMs in OpenAI format — self-hostable via Docker |
-
-**Cloud providers with OpenAI-compatible API:**
-
-| Provider | Description |
-|----------|-------------|
-| [Together AI](https://together.ai/) | 200+ open-source models, serverless |
-| [Groq](https://groq.com/) | Ultra-fast inference for Llama, Mixtral, Gemma |
-| [Fireworks AI](https://fireworks.ai/) | Fast open-source model hosting |
-| [Deepinfra](https://deepinfra.com/) | Pay-per-token open-source models |
-| [Mistral AI](https://mistral.ai/) | Mistral / Mixtral models via OpenAI-compatible endpoint |
-| [Perplexity](https://www.perplexity.ai/) | Sonar models via OpenAI-compatible API |
-
-> **Note:** RedAmon fetches all models from your compatible endpoint, including non-chat models (embeddings, audio, image). Make sure to select a **chat-capable** model in project settings.
-
----
+> **[Wiki: AI Model Providers](https://github.com/samugit83/redamon/wiki/AI-Model-Providers)**
 
 ### Attack Surface Graph
 
-The Neo4j graph database is the **single source of truth** for every finding in RedAmon. It stores the complete topology of the target's attack surface as an interconnected knowledge graph, enabling both visual exploration in the webapp and intelligent querying by the AI agent.
+A **Neo4j knowledge graph**, the single source of truth for the target's attack surface. Its node types and relationships are declared once, in [graph_db/schema_sections.md](graph_db/schema_sections.md), and the schema the agent is served is generated from that file. The agent queries it before every decision via natural language → Cypher translation.
 
-#### Node Types
+> **[Wiki: Attack Surface Graph](https://github.com/samugit83/redamon/wiki/Attack-Surface-Graph)** | **[Technical: GRAPH.SCHEMA.md](docs/readmes/GRAPH.SCHEMA.md)**
 
-The graph contains **17 recon node types** organized into four categories, plus **5 EvoGraph attack chain node types** (see [EvoGraph](#evograph--attack-chain-evolution) below):
+### EvoGraph: Attack Chain Evolution
 
-**Infrastructure Nodes** — represent the network topology:
+A persistent, evolutionary graph tracking everything the AI agent does: tool executions, discoveries, failures, and strategic decisions. Structured chain context replaces flat execution traces, improving agent efficiency by 25%+. Cross-session memory means the agent never starts from zero.
 
-| Node | Key Properties | Description |
-|------|---------------|-------------|
-| **Domain** | name, registrar, creation_date, expiration_date, WHOIS data | Root domain with full WHOIS information |
-| **Subdomain** | name, has_dns_records | Discovered hostname |
-| **IP** | address, version, is_cdn, cdn_name, asn | Resolved IP address with CDN/ASN metadata |
-| **Port** | number, protocol, state | Open port on an IP |
-| **Service** | name, product, version, banner | Running service with version info |
+What the agent confirms or exploits on a host recon already mapped does not stay in the chat: it becomes a finding of its own on the Priority Board, ranked beside the scanners' findings, fixed through CypherFix and counted in Insights and the report. Each flaw is one finding however many sessions see it, and it counts as proven only when the exploit or access actually succeeded.
 
-**Web Application Nodes** — represent the application layer:
-
-| Node | Key Properties | Description |
-|------|---------------|-------------|
-| **BaseURL** | url, status_code, title, server, response_time_ms, resolved_ip | Live HTTP endpoint with full response metadata |
-| **Endpoint** | path, method, has_parameters, is_form, source | Discovered URL path with HTTP method |
-| **Parameter** | name, position (query/body/header/path), is_injectable | Input parameter, flagged when a vulnerability affects it |
-
-**Technology & Security Nodes** — represent detected software and security posture:
-
-| Node | Key Properties | Description |
-|------|---------------|-------------|
-| **Technology** | name, version, categories, confidence, detected_by, known_cve_count | Detected framework, library, or server |
-| **Header** | name, value, is_security_header | HTTP response header |
-| **Certificate** | subject_cn, issuer, not_after, san, tls_version | TLS certificate details |
-| **DNSRecord** | type (A/AAAA/MX/NS/TXT/SOA), value, ttl | DNS record for a subdomain |
-
-**Vulnerability & Exploitation Nodes** — represent security findings and successful attacks:
-
-| Node | Key Properties | Description |
-|------|---------------|-------------|
-| **Vulnerability** | id, name, severity (lowercase), source (nuclei/gvm/security_check), category, curl_command | Scanner finding with evidence |
-| **CVE** | id, cvss, severity (uppercase), description, published | Known vulnerability from NVD |
-| **MitreData** | cve_id, cwe_id, cwe_name, abstraction | CWE weakness mapping |
-| **Capec** | capec_id, name, likelihood, severity, execution_flow | Common attack pattern |
-| **ChainFinding** | finding_type, severity, title, evidence, confidence | EvoGraph: agent discovery (replaces legacy Exploit node) — see [EvoGraph](#evograph--attack-chain-evolution) |
-
-#### Relationship Chain
-
-The graph connects these nodes through a directed relationship chain that mirrors real-world infrastructure topology:
-
-```mermaid
-flowchart TB
-    Domain -->|HAS_SUBDOMAIN| Subdomain
-    Subdomain -->|RESOLVES_TO| IP
-    IP -->|HAS_PORT| Port
-    Port -->|RUNS_SERVICE| Service
-    Service -->|POWERED_BY| BaseURL
-    Port -->|SERVES_URL| BaseURL
-    BaseURL -->|HAS_ENDPOINT| Endpoint
-    BaseURL -->|USES_TECHNOLOGY| Technology
-    BaseURL -->|HAS_HEADER| Header
-    Endpoint -->|HAS_PARAMETER| Parameter
-    Technology -->|HAS_KNOWN_CVE| CVE
-    CVE -->|HAS_CWE| MitreData
-    MitreData -->|HAS_CAPEC| Capec
-    Vulnerability -->|FOUND_AT| Endpoint
-    Vulnerability -->|AFFECTS_PARAMETER| Parameter
-
-    AttackChain -->|HAS_STEP| ChainStep
-    ChainStep -->|PRODUCED| ChainFinding
-    AttackChain -.->|CHAIN_TARGETS| IP
-    ChainStep -.->|STEP_TARGETED| IP
-    ChainStep -.->|STEP_EXPLOITED| CVE
-    ChainFinding -.->|FOUND_ON| IP
-    ChainFinding -.->|FINDING_RELATES_CVE| CVE
-
-    style Domain fill:#2d2d2d,color:#fff
-    style Subdomain fill:#2d2d2d,color:#fff
-    style IP fill:#2d2d2d,color:#fff
-    style Port fill:#2d2d2d,color:#fff
-    style Service fill:#2d2d2d,color:#fff
-    style BaseURL fill:#3a3a3a,color:#fff
-    style Endpoint fill:#3a3a3a,color:#fff
-    style Parameter fill:#3a3a3a,color:#fff
-    style Technology fill:#474747,color:#fff
-    style Header fill:#474747,color:#fff
-    style CVE fill:#545454,color:#fff
-    style Vulnerability fill:#545454,color:#fff
-    style MitreData fill:#616161,color:#fff
-    style Capec fill:#616161,color:#fff
-    style AttackChain fill:#6e6e6e,color:#fff
-    style ChainStep fill:#6e6e6e,color:#fff
-    style ChainFinding fill:#6e6e6e,color:#fff
-```
-
-Vulnerabilities connect differently depending on their source:
-- **Nuclei findings** (web application) → linked via `FOUND_AT` to the specific Endpoint and `AFFECTS_PARAMETER` to the vulnerable Parameter.
-- **GVM findings** (network level) → linked via `HAS_VULNERABILITY` directly to the IP and Subdomain nodes, with associated CVE nodes.
-- **Security checks** (DNS/email/headers) → linked via `HAS_VULNERABILITY` to the Subdomain or Domain.
-
-#### How the Agent Uses the Graph
-
-Before the agent takes any offensive action, it queries the graph to build situational awareness. This is the core intelligence loop:
-
-1. **Attack surface mapping** — the agent queries the Domain → Subdomain → IP → Port → Service chain to understand what's exposed.
-2. **Technology-CVE correlation** — traverses Technology → CVE relationships to find which detected software versions have known vulnerabilities, prioritizing by CVSS score.
-3. **Injectable parameter discovery** — queries Parameter nodes flagged as `is_injectable: true` by Nuclei to identify confirmed injection points.
-4. **Exploit feasibility assessment** — cross-references open ports, running services, and known CVEs to determine which Metasploit modules are likely to succeed.
-5. **Post-exploitation context** — after a successful exploit, the agent creates a `ChainFinding(exploit_success)` in the [EvoGraph](#evograph--attack-chain-evolution), bridged to the target IP and CVE in the recon graph, so subsequent sessions can reference what's already been compromised.
-
-All queries are automatically scoped to the current user and project via regex-based tenant filter injection — the agent never generates tenant filters itself, preventing accidental cross-project data access.
-
----
-
-### EvoGraph — Attack Chain Evolution
-
-Running parallel to the recon graph, **EvoGraph** (Evolutive Attack Chain Graph) is a persistent, evolutionary graph that tracks everything the AI agent does during exploitation sessions. While the recon graph captures *what exists*, EvoGraph captures *what was tried, what was discovered, what failed, and what decisions were made* — across the entire attack lifecycle.
-
-EvoGraph is not just a logging mechanism — it is the **core intelligence layer** that makes RedAmon's agent fundamentally different from stateless LLM-based tools. By structuring attack chain data as a graph and injecting it into the agent's ReAct prompt in a semantically organized format, EvoGraph transforms raw execution history into actionable operational memory.
-
-#### Structured Chain Context in the ReAct Prompt
-
-Traditional agentic systems feed the LLM a flat, chronological list of every tool call and output — a noisy, token-heavy format where critical intelligence (a discovered credential, a confirmed CVE, a lesson from a failed exploit) is buried among dozens of identical-looking step entries. **EvoGraph replaces this with a structured, semantically partitioned context** injected directly into the ReAct reasoning loop:
-
-| Section | What the LLM Sees | Why It Matters |
-|---------|-------------------|----------------|
-| **Findings** | All discoveries sorted by severity — critical first (credentials, exploit successes, confirmed vulnerabilities) | The agent immediately knows what has been achieved and can build on it |
-| **Failed Attempts** | Each failure with the specific lesson learned ("rockyou-top1000 insufficient for SSH", "port 80 filtered, use 443") | The agent avoids repeating mistakes — no wasted cycles on known dead ends |
-| **Decisions** | Phase transitions and strategy changes with rationale | The agent understands the strategic arc of the session |
-| **Recent Steps** | Only the last 5 tool executions in compact form | Maintains immediate tactical awareness without flooding the context |
-
-This structured injection **improves agent efficiency by over 25%** compared to flat execution traces. The improvement comes from two compounding effects: the LLM spends fewer reasoning tokens parsing irrelevant context (less noise → faster convergence), and it makes better tactical decisions because critical intelligence is surfaced at the top of its context window rather than buried hundreds of lines deep. The agent finds the right exploit path faster, avoids redundant work, and produces more focused tool calls — fewer wasted iterations, more actionable steps per session.
-
-#### Five Node Types
-
-| Node | Purpose |
-|------|---------|
-| **AttackChain** | Root of an attack chain — maps 1:1 to a chat session (objective, target, status, outcome) |
-| **ChainStep** | Each tool execution — tool name, arguments, output analysis, success/failure |
-| **ChainFinding** | Intelligence discovered during a step — vulnerabilities confirmed, credentials found, exploit successes |
-| **ChainDecision** | Strategic decision points — phase transitions, strategy changes, user approvals/rejections |
-| **ChainFailure** | Structured record of what was tried and why it failed, with lessons learned |
-
-#### Bridge Relationships
-
-EvoGraph nodes connect back to the recon graph through typed bridge relationships:
-
-- **CHAIN_TARGETS** — links an AttackChain to its target IP, Subdomain, Port, or CVE in the recon graph
-- **STEP_TARGETED / STEP_EXPLOITED** — links individual steps to the infrastructure they acted on or the CVE they exploited
-- **FOUND_ON / FINDING_RELATES_CVE** — links findings to where they were discovered and which CVEs they relate to
-
-This unification means a single Neo4j query can traverse from a recon graph node (e.g., an IP address) through all attack chains that targeted it, every finding discovered, and every failure encountered.
-
-#### Persistent Cross-Session Memory
-
-Every attack chain — with all its steps, findings, decisions, and failures — is **permanently persisted in Neo4j**. This is not ephemeral session state: it is a growing, cumulative knowledge base for the entire project. When a new session starts, the agent automatically loads summaries of all prior chains — high-severity findings, failure lessons, successful exploits, strategic outcomes — and injects them into its initial system prompt.
-
-This means the agent **never starts from zero**. Session B knows that Session A already tried SSH brute force with a small wordlist and failed, that port 80 is filtered, and that a credential was found on the FTP service. It builds on this accumulated intelligence, skipping known dead ends and leveraging prior discoveries. Over multiple sessions, EvoGraph transforms the agent from a stateless tool executor into a **knowledge-accumulating offensive system** where every session makes the next one smarter.
-
-#### Dual Memory Architecture
-
-EvoGraph uses a dual-recording pattern — every event is written to both **in-memory lists** (for instant LLM context via `format_chain_context()`) and **Neo4j** (for persistent cross-session queries via `query_prior_chains()`). The in-memory working memory never depends on graph availability, ensuring zero-latency agent reasoning.
-
-> **Deep dive:** See the [Agentic System Documentation](agentic/README.AGENTIC.md#evograph--evolutive-attack-chain-graph) for full node taxonomy, relationship diagrams, dual memory architecture, orchestrator integration, and the complete comparison of the old flat execution trace vs. the new semantic chain context.
-
----
+> **[Wiki: EvoGraph](https://github.com/samugit83/redamon/wiki/EvoGraph-Attack-Chain-Evolution)** | **[Wiki: Agent findings](https://github.com/samugit83/redamon/wiki/Priority-Board#findings-the-redamon-agent-found)** | **[Technical: README.AGENTIC_SYSTEM.md](docs/readmes/README.AGENTIC_SYSTEM.md#evograph-evolutive-attack-chain-graph)**
 
 ### Multi-Session Parallel Attack Chains
 
-RedAmon supports launching **multiple concurrent agent sessions** against the same project. Each session creates its own independent **AttackChain** in the EvoGraph, and all chains persist permanently in Neo4j alongside the full conversation history in PostgreSQL.
+Launch **multiple concurrent agent sessions** against the same project. Each session creates its own AttackChain in EvoGraph. New sessions automatically load findings and failure lessons from all prior sessions, avoiding redundant work.
 
-This means you can:
+> **[Wiki: AI Agent Guide](https://github.com/samugit83/redamon/wiki/AI-Agent-Guide)**
 
-- **Run parallel attack strategies** — launch one session targeting SSH brute force while another explores web application CVEs, each operating independently with its own chain of steps, findings, and decisions.
-- **Resume any session** — every session appears in the AI drawer's session list. Selecting a session restores its full conversation and chain context, so you can pick up exactly where you left off.
-- **Accumulate cross-session intelligence** — when a new session starts, the agent automatically loads findings and failure lessons from *all* prior sessions for the project. Session B knows what Session A already tried, what worked, and what failed — avoiding redundant work and building on prior discoveries.
-- **Track everything persistently** — all attack chains, tool executions, findings, and decisions are stored permanently in Neo4j. Nothing is lost when you close the browser or restart the containers. The full attack history is always available for querying and visualization on the graph dashboard.
+### TrafficMind: HTTP Traffic Capture
 
-Each session's attack chain is visually represented on the [graph dashboard](#attack-surface-graph) with distinct coloring — inactive chains render in grey, the active session's chain pulses in orange, and per-session visibility can be toggled from the bottom bar controls.
+RedAmon's built-in, engagement-scoped **proxy history**: a credential-free man-in-the-middle proxy (powered by **mitmproxy**) sits between every offensive tool and its target, records the full request/response of each HTTP transaction, tags it with *who* produced it (project / user / run / tool via a signed HMAC context tag), and stores it in Postgres through a trusted, INSERT-only ingest worker. Think of an always-on HTTP history, except it turns on with a toggle, attributes every request to its source, and is queryable by the operator **and** the AI agent.
 
----
+Capture is **off by default** and gated at two levels (a global master switch that runs the proxy, plus a per-project routing toggle). Eight recon tools and eight agent HTTP tools (`execute_curl`, `execute_httpx`, `execute_playwright`, `execute_nuclei`, `execute_katana`, `execute_ffuf`, `execute_arjun`, `execute_wpscan`) are routed, so both the pipeline's and the agent's own crawl/fuzz/scan traffic is captured, searchable, and replayable. The proxy holds no secrets, an SSRF egress guard with a DNS-rebinding IP pin keeps it from pivoting into internal infrastructure, sensitive headers are redacted, and passive signals (reflected params, missing security headers, cookie-flag issues) are computed for free on every response. A **TrafficMind** view in the top navigation exposes the corpus as a paginated, filterable, proxy-style table with a request/response detail drawer, CSV/JSON export, and reference-counted body cleanup.
+
+The agent works the corpus through a single code-native tool, **`proxy_brain`**: it writes Python against a pre-imported `redamon` SDK and composes the attack itself (loops, conditionals, crypto, oracles) rather than picking from a fixed menu. The SDK's read calls (`search`, `get`, `sitemap`, `params`, `grep`, `diff`, `to_curl`, `query`) run in any phase; its active calls (`replay`, `batch`, `fuzz`) send live traffic and are gated to the exploitation phases, as is `browser(id)`, which drives a real Chromium to confirm bugs that only surface after JavaScript runs (DOM-based XSS, SPA-only routes, JS-minted CSRF). `proxy_brain` runs in the Kali sandbox of the person running the agent but holds no database credential: it reaches the corpus only through the agent's `/traffic/exec` (read), `/traffic/replay` (active) and `/traffic/browser` (browser) endpoints, tenant-scoped by a signed tag the sandbox cannot forge, host-pinned to the origin on every send, budget-capped, stealth-restricted, and re-captured. The agent reads its own on-demand cookbook with `redamon.manual()`. See [`docs/readmes/README.TRAFFIC.md`](docs/readmes/README.TRAFFIC.md) for the architecture.
+
+> **[Wiki: TrafficMind](https://github.com/samugit83/redamon/wiki/TrafficMind)** | **[Technical: README.TRAFFIC.md](docs/readmes/README.TRAFFIC.md)**
+
+### Reverse Shells
+
+Unified view of active sessions: meterpreter, reverse/bind shells, and listeners. Built-in terminal with a **Command Whisperer** that translates plain English into shell commands. The panel shows your reverse-shell port (LPORT): your sandbox's port from the operator's port pool, shared by all of your chats, or none, when a reverse shell needs your tunnel. You see and stop the Metasploit handlers (jobs) of your own sandbox.
+
+> **[Wiki: Reverse Shells](https://github.com/samugit83/redamon/wiki/Reverse-Shells)**
+
+### RedAmon Terminal
+
+Full interactive **PTY shell access** to your own Kali sandbox container (started on first use) directly from the graph page via **xterm.js**. Access all pre-installed pentesting tools (Metasploit, Nmap, Nuclei, Hydra, sqlmap) without leaving the browser. Features dark terminal theme, connection status indicator, auto-reconnect with exponential backoff, fullscreen mode, and browser-side keepalive.
+
+> **[Wiki: Red Zone (RedAmon Terminal)](https://github.com/samugit83/redamon/wiki/Red-Zone#redamon-terminal)**
+
+### CypherFix: Automated Vulnerability Remediation
+
+Two-agent pipeline. A **Triage Agent** scores every finding in the graph with a fixed risk model (how likely it is to be real, times how likely it is to be exploited, times how bad that would be, times how reachable it is), groups the findings that share a fix, and has an LLM check the evidence behind each one it can judge. The model corrects the factors and never produces a score, every quote it gives is verified against the evidence it was sent, and it binds no tools. The ranking is complete and correct with no model configured at all. A **CodeFix Agent** clones the target repo, explores the codebase with 11 tools, implements fixes, and opens a GitHub PR, replicating Claude Code's agentic design. Because the cloned repo is untrusted, its **build/test commands run in an isolated, secret-free sandbox container** (not in the agent), and the GitHub token never enters it.
+
+> **[Wiki: CypherFix](https://github.com/samugit83/redamon/wiki/CypherFix-Automated-Remediation)** | **[Technical: README.CYPHERFIX_AGENTS.md](docs/readmes/README.CYPHERFIX_AGENTS.md)**
+
+### Agent Skills
+
+An **LLM-powered Intent Router** classifies user requests into agent skills: CVE (MSF), SQL Injection, XSS, SSRF, RCE, Path Traversal / LFI / RFI, Credential Testing, Social Engineering, Availability Testing, or custom user-defined skills uploaded as Markdown files. Ready-to-use **[community skills](agentic/community-skills/)** ship for API testing, XSS, SQLi, XXE, BFLA, SSTI, IDOR / BOLA, insecure deserialization, mass assignment, subdomain takeover, and insecure file uploads -- download the `.md` file and upload it via **Global Settings > Agent Skills** (or a project's Agent Skills section), one file or a batch, to activate it for your user. You can also [contribute your own](https://github.com/samugit83/redamon/wiki/Agent-Skills#share-your-skills-with-the-community) by opening a PR.
+
+> **[Wiki: Agent Skills](https://github.com/samugit83/redamon/wiki/Agent-Skills)** | **[Community Skills](agentic/community-skills/)**
+
+### Chat Skills
+
+**On-demand reference injection** via `/skill` command in the agent chat. Chat Skills are tactical reference docs -- tool playbooks, vulnerability guides, framework-specific notes -- that you inject into the agent's context exactly when you need them. Type `/skill ssrf` to load SSRF expertise, or click the skill picker button for a browsable list. **46 reference skills** ship with RedAmon covering vulnerabilities (JWT, OAuth/OIDC, CSRF, race conditions, business logic, prototype pollution, ReDoS, 2FA bypass, LDAP/XPath injection, web cache poisoning, CORS, host header injection, clickjacking, CRLF, and more), tooling (sqlmap, nuclei, ffuf, nmap, httpx, naabu, katana, subfinder, semgrep), protocols (GraphQL, WebSocket, SOAP/WS-Security, SAML), technologies (Firebase, Supabase), frameworks (Next.js, FastAPI, NestJS), Active Directory (kill chain, Kerberoasting/ASREPRoast, AD-CS ESC1-15, BloodHound path-to-DA), cloud (AWS, Azure, GCP), and post-exploitation (Docker escape, Linux / Windows privesc). Unlike Agent Skills (which drive classification and phase-aware workflows), Chat Skills are supplementary context that persists until you change or remove them.
+
+> **[Wiki: Chat Skills](https://github.com/samugit83/redamon/wiki/Chat-Skills)** | **[Community Chat Skills](agentic/skills/)**
+
+### Tradecraft: Your Own Knowledge Library
+
+Add the sites you trust for attack techniques, payloads and PoCs -- wikis, docs sites, GitBooks, GitHub repositories, CVE PoC archives, PDFs, blogs -- in **Global Settings > Tradecraft**, from curated presets or any URL. RedAmon ingests each one in the background: it maps the pages, cards and tags them by topic, content kind and technology, and, for a **Stored** resource, keeps a copy of every page in your database (**Live** resources are read from their site at each read). During an engagement the agent searches the library and reads pages one section at a time with no model call, asks its **librarian** when the need is vague, and sees **Library now**, the library's best pages for the step in progress and the next one, whenever a page fits. You choose what each resource keeps (an ingestion focus by topic and content kind), curate its map (pin, block, rename), give a private site its login (used only in your own chats, never shown back), and turn resources off per project.
+
+> **[Wiki: Tradecraft Lookup](https://github.com/samugit83/redamon/wiki/Tradecraft-Lookup)** | **[Technical reference](docs/readmes/README.TRADECRAFT.md)**
+
+### Plugins: Extend RedAmon Without Forking It
+
+A **plugin platform**, part of every install (which is why RedAmon needs Docker Engine 28+), lets new capabilities ship as plugins from the separate, public **[redamon-plugins](https://github.com/samugit83/redamon-plugins)** repository instead of changes to RedAmon itself. An admin installs a plugin from the **Plugins** page, out of a signed catalog or from files; its actions then appear where it declares them (the chat's gear menu, a project's skills row, its own page), each marked with a plugin badge. The first plugin, **Skiller**, reads one finished chat session and proposes a better, session-agnostic version of a skill the agent used, built-in or one of your own uploaded `.md` skills (you pick which). You review it side by side: a built-in skill's version is approved, rejected, or reset later; a version of your own skill is saved as a new skill, named `<name> vN` by default, and the original is never changed.
+
+Plugin code is treated as untrusted: it runs in a separate runner container, one process and UID per plugin, with no internet and no credentials, and reaches RedAmon only through a Gateway that checks a per-call token, the plugin's granted permissions, and your tenancy on every call. A plugin can read only what it was granted, keep its own data, ask the agent to call your chosen model for it, and propose skill text; nothing it proposes changes the agent until a person approves it.
+
+> **[Wiki: Plugins](https://github.com/samugit83/redamon/wiki/Plugins)** | **[Technical: README.PLUGINS.md](docs/readmes/README.PLUGINS.md)** | **[Plugin SDK: README.PLUGIN_SDK.md](docs/readmes/README.PLUGIN_SDK.md)**
+
+### GitHub Secret Hunter
+
+Scans GitHub repositories, gists, and commit history for exposed secrets using **40+ regex patterns** and Shannon entropy analysis.
+
+> **[Wiki: GitHub Secret Hunting](https://github.com/samugit83/redamon/wiki/GitHub-Secret-Hunting)**
+
+### Secret Multiscanner
+
+Hunts live credentials across **14 kinds of target** with **1060 detectors**: git repositories, GitHub (including deleted commits), GitLab, Docker registries, Hugging Face, S3, GCS, a local filesystem, Jenkins, Elasticsearch, Postman, CircleCI and Travis CI. It goes one step past a regex scanner by calling the owning service's API with the credential it found, so a finding says whether the secret is **actually still live**, dead, or never checked. Each source is configured once per project and runs in **its own hardened container** (isolated network, read-only root, non-root, exactly one credential and no graph access), so different sources scan **in parallel**. Results are stored as `MultiscannerScan → MultiscannerRepository / Image / Model / Bucket / Endpoint → MultiscannerFinding` nodes and surface in the Red Zone secrets table, live findings first. Configure it in **project settings**, start it per source from the **"Other Scans" modal**.
+
+> **[Wiki: Secret Multiscanner](https://github.com/samugit83/redamon/wiki/Secret-Multiscanner)**
+
+### Supply Chain / Malicious Package Detection
+
+Detects known-malicious (`MAL-`) and known-vulnerable (`CVE`/`GHSA`) packages **fully offline** against a local OSV database, across three layers that share one engine and one graph model. **L1** audits an uploaded SBOM / lockfile from the **"Other Scans" modal**; **L2 (Supply-Chain Recon)** harvests the npm package set a live target actually serves during recon (source maps, imports, technologies) with zero manifest; **L3** gives the AI agent on-demand `execute_osv_scanner` / `execute_guarddog` tools. Untrusted bytes (tarballs, target JS) are processed in a hardened, secret-free, network-isolated **DIRTY** sandbox (`cap_drop=ALL`, read-only, no-install); only a schema-validated JSON artifact crosses into the creds-holding writer. Results are stored as `Package` / `MalPackageFinding` nodes (`MAL-` = malicious, `CVE`/`GHSA` = vulnerable, GuardDog = suspicious). Populate the offline DB once with `./redamon.sh supply-chain-sync npm`.
+
+> **[Technical: README.SUPPLY_CHAIN.md](docs/readmes/README.SUPPLY_CHAIN.md)**
 
 ### Project Settings
 
-Every project in RedAmon has **180+ configurable parameters** across 11 setting categories that control the behavior of each reconnaissance module and the AI agent. These settings are managed through the webapp's project form UI, stored in PostgreSQL via Prisma ORM, and fetched by the recon container and agent at runtime.
+**Hundreds of configurable parameters** across 17 tabs controlling every tool's behavior, from scan modules to agent approval gates. Managed through the webapp UI; the generated **[Project Settings Registry](https://github.com/samugit83/redamon/wiki/Project-Settings-Registry)** lists every one with its meaning and the values it accepts.
+
+> **[Wiki: Project Settings Reference](https://github.com/samugit83/redamon/wiki/Project-Settings-Reference)**
 
 <p align="center">
-  <img src="assets/settings.gif" alt="RedAmon Project Settings" width="100%"/>
+  <img src="docs/assets/settings.gif" alt="RedAmon Project Settings" width="100%"/>
 </p>
 
-| Category | Key Settings |
-|----------|-------------|
-| **Target & Modules** | Target domain, subdomain list, stealth mode, scan module toggles, Tor routing |
-| **Port Scanning** | Naabu scan type, top-N ports, rate limiting, CDN exclusion, passive mode |
-| **HTTP Probing** | httpx 25+ probe toggles, TLS inspection, redirect following |
-| **Resource Enumeration** | Katana depth/max URLs, GAU passive discovery, Kiterunner API brute-forcing |
-| **Vulnerability Scanning** | Nuclei severity filters, DAST mode, template management, Interactsh |
-| **CVE & MITRE** | CVE enrichment from NVD/Vulners, CWE/CAPEC mapping |
-| **Security Checks** | 25+ individual checks: headers, TLS, DNS, exposed services |
-| **GVM Scan** | Scan profiles, target strategy, timeouts |
-| **Integrations** | GitHub secret hunting with 40+ regex patterns |
-| **Agent Behaviour** | LLM model (400+), phases, payloads, approval gates, limits |
-| **Attack Paths** | Hydra brute force, tool phase restriction matrix |
+### Identity & Access Management
 
-> **Full parameter reference:** See the **[Project Settings Reference](https://github.com/samugit83/redamon/wiki/9.-Project-Settings-Reference)** in the Wiki for all 180+ parameters with defaults and descriptions.
->
-> **Complete user guide:** See the **[RedAmon Wiki](https://github.com/samugit83/redamon/wiki)** for step-by-step instructions on creating users, projects, running scans, and using the AI agent.
+One instance for the whole team: a protected Root account, administrators and members, invited by link and disabled, reset or signed out everywhere when needed. Permission sets, per-account overrides and admin profiles decide what each person may do, and projects are shared at Read or Read + Write, with the owner's consent before anyone spends their credentials. Administrators run it all from **IAM** in the header, with every action in the audit log.
+
+> **[Wiki: Identity & Access Management](https://github.com/samugit83/redamon/wiki/Identity-and-Access-Management)**
+
+### Rules of Engagement (RoE)
+
+Upload a RoE document (PDF, TXT, MD, DOCX) to auto-configure project settings and enforce engagement constraints. Enforcement at both the recon pipeline (excluded hosts, rate limits, time windows) and AI agent (prompt injection, severity phase cap, tool restrictions) layers.
+
+> **[Wiki: Rules of Engagement](https://github.com/samugit83/redamon/wiki/Rules-of-Engagement)**
+
+### Insights Dashboard
+
+30+ interactive charts across 4 sections: attack chains & exploits, attack surface, vulnerabilities & CVE intelligence, and graph overview. All data pulled live from Neo4j and PostgreSQL.
+
+> **[Wiki: Insights Dashboard](https://github.com/samugit83/redamon/wiki/Insights-Dashboard)**
+
+<p align="center">
+  <img src="docs/assets/insights.gif" alt="RedAmon Insights Dashboard" width="100%"/>
+</p>
+
+### Target Guardrail
+
+LLM-based guardrail preventing targeting of unauthorized domains: blocks government sites, major tech companies, financial institutions, and social media platforms. Operates at both project creation and agent initialization. Government, military, educational, and international organization domains (`.gov`, `.mil`, `.edu`, `.int`) are permanently blocked by a deterministic hard guardrail that cannot be disabled.
+
+> **[Wiki: Creating a Project](https://github.com/samugit83/redamon/wiki/Creating-a-Project)**
+
+### Tool Confirmation
+
+Per-tool human-in-the-loop gate for dangerous operations. When enabled, the agent pauses before executing high-impact tools (Nmap, Nuclei, Metasploit, Hydra, Kali shell, code execution) and presents an inline **Allow / Deny** prompt in the chat timeline. Supports both single-tool and parallel-wave (plan) confirmation modes. Users can approve, reject, or modify tool arguments before execution proceeds. Disabled via the `Require Tool Confirmation` toggle in Project Settings.
+
+> **[Technical: README.AGENTIC_SYSTEM.md (Tool Confirmation Gate)](docs/readmes/README.AGENTIC_SYSTEM.md#tool-confirmation-gate)**
+
+### Pentest Reports
+
+Professional, client-ready HTML reports with 11 sections. When an AI model is configured, 6 sections receive **LLM-generated narratives** including executive summary, risk analysis, and prioritized remediation triage. **[View example report](https://htmlpreview.github.io/?https://raw.githubusercontent.com/wiki/samugit83/redamon/docs/Pentest%20Report%20%E2%80%94%20devergolabs.com.html)**.
+
+> **[Wiki: Pentest Reports](https://github.com/samugit83/redamon/wiki/Pentest-Reports)**
+
+### Data Export & Import
+
+Full project backup and restore through the web interface: settings, conversations, graph data, recon/GVM/GitHub hunt results as a portable ZIP archive.
+
+> **[Wiki: Data Export & Import](https://github.com/samugit83/redamon/wiki/Data-Export-and-Import)**
 
 ---
 
 ## System Architecture
 
-### High-Level Architecture
-
-```mermaid
-flowchart TB
-    subgraph User["👤 User Layer"]
-        Browser[Web Browser]
-        CLI[Terminal/CLI]
-    end
-
-    subgraph Frontend["🖥️ Frontend Layer"]
-        Webapp[Next.js Webapp<br/>:3000]
-    end
-
-    subgraph Backend["⚙️ Backend Layer"]
-        Agent[AI Agent Orchestrator<br/>FastAPI + LangGraph<br/>:8090]
-        ReconOrch[Recon Orchestrator<br/>FastAPI + Docker SDK<br/>:8010]
-    end
-
-    subgraph Tools["🔧 MCP Tools Layer"]
-        NetworkRecon[Network Recon Server<br/>Curl + Naabu<br/>:8000]
-        Nuclei[Nuclei Server<br/>:8002]
-        Metasploit[Metasploit Server<br/>:8003]
-        Nmap[Nmap Server<br/>:8004]
-    end
-
-    subgraph Scanning["🔍 Scanning Layer"]
-        Recon[Recon Pipeline<br/>Docker Container]
-        GVM[GVM/OpenVAS Scanner<br/>Network Vuln Assessment]
-        GHHunt[GitHub Secret Hunter<br/>Credential Scanning]
-    end
-
-    subgraph Data["💾 Data Layer"]
-        Neo4j[(Neo4j Graph DB<br/>:7474/:7687)]
-        Postgres[(PostgreSQL<br/>Project Settings<br/>:5432)]
-    end
-
-    subgraph LLMProviders["🧠 LLM Providers"]
-        OpenAI[OpenAI]
-        Anthropic[Anthropic]
-        LocalLLM[Local Models<br/>Ollama · vLLM · LM Studio]
-        OpenRouter[OpenRouter<br/>300+ Models]
-        Bedrock[AWS Bedrock]
-    end
-
-    subgraph External["🌐 External APIs"]
-        GitHubAPI[GitHub API<br/>Repos & Code Search]
-    end
-
-    subgraph Targets["🎯 Target Layer"]
-        Target[Target Systems]
-        GuineaPigs[Guinea Pigs<br/>Test VMs]
-    end
-
-    Browser --> Webapp
-    CLI --> Recon
-    Webapp <-->|WebSocket| Agent
-    Webapp -->|REST + SSE| ReconOrch
-    Webapp --> Neo4j
-    Webapp --> Postgres
-    ReconOrch -->|Docker SDK| Recon
-    ReconOrch -->|Docker SDK| GVM
-    ReconOrch -->|Docker SDK| GHHunt
-    Recon -->|Fetch Settings| Webapp
-    GHHunt -->|GitHub API| GitHubAPI
-    Agent -->|API| OpenAI
-    Agent -->|API| Anthropic
-    Agent -->|API| LocalLLM
-    Agent -->|API| OpenRouter
-    Agent -->|API| Bedrock
-    Agent --> Neo4j
-    Agent -->|MCP Protocol| NetworkRecon
-    Agent -->|MCP Protocol| Nuclei
-    Agent -->|MCP Protocol| Metasploit
-    Agent -->|MCP Protocol| Nmap
-    Recon --> Neo4j
-    GVM -->|Reads Recon Output| Recon
-    GVM --> Neo4j
-    GVM --> Target
-    GVM --> GuineaPigs
-    NetworkRecon --> Target
-    Nuclei --> Target
-    Metasploit --> Target
-    Nmap --> Target
-    NetworkRecon --> GuineaPigs
-    Nuclei --> GuineaPigs
-    Metasploit --> GuineaPigs
-    Nmap --> GuineaPigs
-```
-
-### Data Flow Pipeline
-
-```mermaid
-flowchart TB
-    subgraph Phase1["Phase 1: Reconnaissance"]
-        Domain[🌐 Domain] --> Subdomains[📋 Subdomains<br/>crt.sh, HackerTarget, Knockpy]
-        Subdomains --> DNS[🔍 DNS Resolution]
-        DNS --> Ports[🔌 Port Scan<br/>Naabu]
-        Ports --> HTTP[🌍 HTTP Probe<br/>Httpx]
-        HTTP --> Tech[🔧 Tech Detection<br/>Wappalyzer]
-        Tech --> Vulns[⚠️ Vuln Scan<br/>Nuclei]
-    end
-
-    subgraph Phase2["Phase 2: Data Storage"]
-        Vulns --> JSON[(JSON Output)]
-        JSON --> Graph[(Neo4j Graph)]
-    end
-
-    subgraph Phase2b["Phase 2b: Network Vuln Scan (Optional)"]
-        JSON -->|IPs + Hostnames| GVM[🛡️ GVM/OpenVAS<br/>170k+ NVTs]
-        GVM --> GVMResults[(GVM JSON Output)]
-        GVMResults --> Graph
-    end
-
-    subgraph Phase2c["Phase 2c: GitHub Secret Hunt (Optional)"]
-        JSON -->|Target Domain| GHHunt[🔑 GitHub Secret Hunter<br/>40+ Patterns + Entropy]
-        GHHunt --> GHResults[(GitHub Hunt JSON Output)]
-        GHResults --> Graph
-    end
-
-    subgraph Phase3["Phase 3: AI Analysis"]
-        Graph --> Agent[🤖 AI Agent]
-        Agent --> Query[Natural Language<br/>→ Cypher Query]
-        Query --> Graph
-    end
-
-    subgraph Phase4["Phase 4: Exploitation"]
-        Agent --> MCP[MCP Tools]
-        MCP --> NetworkRecon2[Curl + Naabu<br/>HTTP & Port Scan]
-        MCP --> Nuclei2[Nuclei<br/>Vuln Verify]
-        MCP --> Nmap2[Nmap<br/>Service Detection]
-        MCP --> MSF[Metasploit<br/>Exploit]
-        MSF --> Shell[🐚 Shell/Meterpreter]
-    end
-
-    subgraph Phase5["Phase 5: Post-Exploitation"]
-        Shell --> Enum[Enumeration]
-        Enum --> Pivot[Lateral Movement]
-        Pivot --> Exfil[Data Exfiltration]
-    end
-```
-
-### Docker Container Architecture
-
-```mermaid
-flowchart TB
-    subgraph Host["🖥️ Host Machine"]
-        subgraph Containers["Docker Containers"]
-            subgraph ReconOrchContainer["recon-orchestrator"]
-                OrchAPI[FastAPI :8010]
-                DockerSDK[Docker SDK]
-                SSEStream[SSE Log Streaming]
-            end
-
-            subgraph ReconContainer["recon-container"]
-                ReconPy[Python Scripts]
-                Naabu1[Naabu]
-                Httpx[Httpx]
-                Knockpy[Knockpy]
-            end
-
-            subgraph MCPContainer["kali-mcp-sandbox"]
-                MCPServers[MCP Servers]
-                NetworkReconTool[Network Recon :8000<br/>Curl + Naabu]
-                NucleiTool[Nuclei :8002]
-                MSFTool[Metasploit :8003]
-                NmapTool[Nmap :8004]
-            end
-
-            subgraph AgenticContainer["agentic-container"]
-                FastAPI[FastAPI :8090]
-                LangGraph[LangGraph Engine]
-                LLMProvider[LLM Provider<br/>OpenAI · Anthropic · Local · OpenRouter · Bedrock]
-            end
-
-            subgraph Neo4jContainer["neo4j-container"]
-                Neo4jDB[(Neo4j :7687)]
-                Browser[Browser :7474]
-            end
-
-            subgraph PostgresContainer["postgres-container"]
-                PostgresDB[(PostgreSQL :5432)]
-                Prisma[Prisma ORM]
-            end
-
-            subgraph WebappContainer["webapp-container"]
-                NextJS[Next.js :3000]
-                PrismaClient[Prisma Client]
-            end
-
-            subgraph GVMStack["GVM Stack (Network Vuln Scanner)"]
-                GVMd[gvmd<br/>GVM Daemon]
-                OSPD[ospd-openvas<br/>Scanner Engine]
-                RedisGVM[redis-gvm<br/>Cache/Queue]
-                PgGVM[pg-gvm<br/>GVM Database]
-                GVMData[Data Containers<br/>VT + SCAP + CERT + Notus]
-            end
-
-            subgraph GVMScanContainer["gvm-scanner-container"]
-                GVMScanPy[Python Scripts]
-                GVMClient[python-gvm Client]
-            end
-
-            subgraph GHHuntContainer["github-secret-hunter-container"]
-                GHHuntPy[Python Scripts]
-                PyGithub[PyGithub Client]
-            end
-
-            subgraph GuineaContainer["guinea-pigs"]
-                Apache1[Apache 2.4.25<br/>CVE-2017-3167]
-                Apache2[Apache 2.4.49<br/>CVE-2021-41773]
-            end
-        end
-
-        Volumes["📁 Shared Volumes"]
-        ReconOrchContainer -->|Manages| ReconContainer
-        ReconOrchContainer -->|Manages| GVMScanContainer
-        ReconOrchContainer -->|Manages| GHHuntContainer
-        GVMScanContainer -->|Unix Socket| GVMd
-        GVMd --> OSPD
-        GVMd --> PgGVM
-        OSPD --> RedisGVM
-        GVMData -->|Feed Sync| GVMd
-        ReconContainer --> Volumes
-        GVMScanContainer -->|Reads Recon Output| Volumes
-        Volumes --> Neo4jContainer
-        GVMScanContainer --> Neo4jContainer
-        WebappContainer --> PostgresContainer
-        ReconContainer -->|Fetch Settings| WebappContainer
-    end
-```
-
-### Exposed Services & Ports
-
-| Service | URL | Description |
-|---------|-----|-------------|
-| **Webapp** | http://localhost:3000 | Main UI — create projects, configure targets, launch scans |
-| PostgreSQL | localhost:5432 | Primary database (Prisma) |
-| Neo4j Browser | http://localhost:7474 | Graph database UI for attack surface visualization |
-| Neo4j Bolt | localhost:7687 | Neo4j driver protocol (used by agent) |
-| Recon Orchestrator | http://localhost:8010 | Manages recon pipeline containers |
-| Agent API | http://localhost:8090 | AI agent WebSocket + REST API |
-| MCP Network Recon | http://localhost:8000 | curl + naabu (HTTP probing, port scanning) |
-| MCP Nuclei | http://localhost:8002 | Nuclei vulnerability scanner |
-| MCP Metasploit | http://localhost:8003 | Metasploit Framework RPC |
-| MCP Nmap | http://localhost:8004 | Nmap network scanner |
-| Metasploit Progress | http://localhost:8013 | Live progress streaming for long-running exploits |
-| Metasploit Listener | localhost:4444 | Reverse shell listener (Meterpreter) |
-
-### Recon Pipeline Detail
-
-```mermaid
-flowchart TB
-    subgraph Input["📥 Input Configuration"]
-        Params[project_settings.py<br/>Webapp API → PostgreSQL<br/>TARGET_DOMAIN, SCAN_MODULES]
-        Env[.env<br/>API Keys<br/>Neo4j Credentials]
-    end
-
-    subgraph Container["🐳 recon-container (Kali Linux)"]
-        Main[main.py<br/>Pipeline Orchestrator]
-
-        subgraph Module1["1️⃣ domain_discovery"]
-            WHOIS[whois_recon.py<br/>WHOIS Lookup]
-            CRT[crt.sh API<br/>Certificate Transparency]
-            HT[HackerTarget API<br/>Subdomain Search]
-            Knock[Knockpy<br/>Active Bruteforce]
-            DNS[DNS Resolution<br/>A, AAAA, MX, NS, TXT]
-        end
-
-        subgraph Module2["2️⃣ port_scan"]
-            Naabu[Naabu<br/>SYN/CONNECT Scan<br/>Top 100-1000 Ports]
-            Shodan[Shodan InternetDB<br/>Passive Mode]
-        end
-
-        subgraph Module3["3️⃣ http_probe"]
-            Httpx[Httpx<br/>HTTP/HTTPS Probe]
-            Tech[Wappalyzer Rules<br/>Technology Detection]
-            Headers[Header Analysis<br/>Security Headers]
-            Certs[TLS Certificate<br/>Extraction]
-        end
-
-        subgraph Module4["4️⃣ resource_enum"]
-            Katana[Katana<br/>Web Crawler]
-            Forms[Form Parser<br/>Input Discovery]
-            Endpoints[Endpoint<br/>Classification]
-        end
-
-        subgraph Module5["5️⃣ vuln_scan"]
-            Nuclei[Nuclei<br/>9000+ Templates]
-            MITRE[add_mitre.py<br/>CWE/CAPEC Enrichment]
-        end
-    end
-
-    subgraph Output["📤 Output"]
-        JSON[(recon/output/<br/>recon_domain.json)]
-        Graph[(Neo4j Graph<br/>via neo4j_client.py)]
-    end
-
-    Params --> Main
-    Env --> Main
-
-    Main --> WHOIS
-    WHOIS --> CRT
-    CRT --> HT
-    HT --> Knock
-    Knock --> DNS
-
-    DNS --> Naabu
-    Naabu -.-> Shodan
-
-    Naabu --> Httpx
-    Httpx --> Tech
-    Tech --> Headers
-    Headers --> Certs
-
-    Certs --> Katana
-    Katana --> Forms
-    Forms --> Endpoints
-
-    Endpoints --> Nuclei
-    Nuclei --> MITRE
-
-    MITRE --> JSON
-    JSON --> Graph
-```
-
-### Recon Module Data Flow
-
-```mermaid
-sequenceDiagram
-    participant User
-    participant Main as main.py
-    participant DD as domain_discovery
-    participant PS as port_scan
-    participant HP as http_probe
-    participant RE as resource_enum
-    participant VS as vuln_scan
-    participant JSON as JSON Output
-    participant Neo4j as Neo4j Graph
-    participant GVM as GVM Scanner
-
-    User->>Main: python main.py
-    Main->>Main: Load project settings (API or defaults)
-
-    rect rgb(35, 35, 35)
-        Note over DD: Phase 1: Domain Discovery
-        Main->>DD: discover_subdomains(domain)
-        DD->>DD: WHOIS lookup
-        DD->>DD: crt.sh query
-        DD->>DD: HackerTarget API
-        DD->>DD: Knockpy bruteforce
-        DD->>DD: DNS resolution (all records)
-        DD-->>Main: subdomains + IPs
-    end
-
-    rect rgb(45, 45, 45)
-        Note over PS: Phase 2: Port Scanning
-        Main->>PS: run_port_scan(targets)
-        PS->>PS: Naabu SYN scan
-        PS->>PS: Service detection
-        PS->>PS: CDN/WAF detection
-        PS-->>Main: open ports + services
-    end
-
-    rect rgb(55, 55, 55)
-        Note over HP: Phase 3: HTTP Probing
-        Main->>HP: run_http_probe(targets)
-        HP->>HP: HTTP/HTTPS requests
-        HP->>HP: Follow redirects
-        HP->>HP: Technology fingerprint
-        HP->>HP: Extract headers + certs
-        HP-->>Main: live URLs + tech stack
-    end
-
-    rect rgb(40, 40, 40)
-        Note over RE: Phase 4: Resource Enumeration
-        Main->>RE: run_resource_enum(urls)
-        RE->>RE: Katana crawl
-        RE->>RE: Parse forms + inputs
-        RE->>RE: Classify endpoints
-        RE-->>Main: endpoints + parameters
-    end
-
-    rect rgb(50, 50, 50)
-        Note over VS: Phase 5: Vulnerability Scan
-        Main->>VS: run_vuln_scan(targets)
-        VS->>VS: Nuclei templates
-        VS->>VS: CVE detection
-        VS->>VS: MITRE CWE/CAPEC mapping
-        VS-->>Main: vulnerabilities + CVEs
-    end
-
-    Main->>JSON: Save recon_domain.json
-    Main->>Neo4j: Update graph database
-    Neo4j-->>User: Graph ready for visualization
-
-    rect rgb(60, 60, 60)
-        Note over GVM: Phase 6 (Optional): Network Vuln Scan
-        User->>GVM: Trigger GVM scan from UI
-        GVM->>JSON: Read recon output (IPs + hostnames)
-        GVM->>GVM: Create scan targets
-        GVM->>GVM: Run 170k+ NVTs per target
-        GVM->>GVM: Parse results + CVE extraction
-        GVM->>Neo4j: Store Vulnerability + CVE nodes
-        Neo4j-->>User: Network vulns added to graph
-    end
-
-    rect rgb(48, 48, 48)
-        Note over GVM: Phase 7 (Optional): GitHub Secret Hunt
-        User->>GVM: Trigger GitHub Hunt from UI
-        GVM->>GVM: Load project settings (token, org, options)
-        GVM->>GVM: Enumerate repositories + gists
-        GVM->>GVM: Scan contents with 40+ patterns + entropy
-        GVM->>GVM: Scan commit history (if enabled)
-        GVM->>Neo4j: Store findings in graph
-        Neo4j-->>User: Leaked secrets added to graph
-    end
-```
-
-### Agent Workflow (ReAct Pattern)
-
-```mermaid
-stateDiagram-v2
-    [*] --> Idle: Start
-    Idle --> Reasoning: User Message
-
-    Reasoning --> ToolSelection: Analyze Task
-    ToolSelection --> AwaitApproval: Dangerous Tool?
-    ToolSelection --> ToolExecution: Safe Tool
-
-    AwaitApproval --> ToolExecution: User Approves
-    AwaitApproval --> Reasoning: User Rejects
-
-    ToolExecution --> Observation: Execute MCP Tool
-    Observation --> Reasoning: Analyze Results
-
-    Reasoning --> Response: Task Complete
-    Response --> Idle: Send to User
-
-    Reasoning --> AskQuestion: Need Clarification?
-    AskQuestion --> Reasoning: User Response
-
-    state "User Guidance" as Guidance
-    Reasoning --> Guidance: User sends guidance
-    Guidance --> Reasoning: Injected in next think step
-
-    state "Stopped" as Stopped
-    Reasoning --> Stopped: User clicks Stop
-    ToolExecution --> Stopped: User clicks Stop
-    Stopped --> Reasoning: User clicks Resume
-```
-
-### MCP Tool Integration
-
-```mermaid
-sequenceDiagram
-    participant User
-    participant Agent as AI Agent
-    participant MCP as MCP Manager
-    participant Tool as Tool Server
-    participant Target
-
-    User->>Agent: "Scan ports on 10.0.0.5"
-    Agent->>Agent: Reasoning (ReAct)
-    Agent->>MCP: Request execute_naabu tool
-    MCP->>Tool: JSON-RPC over SSE (:8000)
-    Tool->>Target: SYN Packets
-    Target-->>Tool: Open Ports
-    Tool-->>MCP: JSON Results
-    MCP-->>Agent: Parsed Output
-    Agent->>Agent: Analyze Results
-    Agent-->>User: "Found ports 22, 80, 443..."
-```
+<p align="center">
+  <a href="https://www.redamon.org/how-redamon-is-built"><img height="34" src="https://img.shields.io/badge/%E2%96%B6_Interactive_Walkthrough-How_RedAmon_Is_Built-A01025?style=for-the-badge&labelColor=000000" alt="Interactive walkthrough: How RedAmon Is Built"/></a>
+</p>
+
+How RedAmon's services fit together: the Next.js webapp, the LangGraph agent, the recon orchestrator and the scan containers it spawns, the MCP tool servers, the plugin runner, and the Neo4j and PostgreSQL data layer. The full walkthrough is on redamon.org: **[How RedAmon Is Built](https://www.redamon.org/how-redamon-is-built)**.
 
 ---
 
 ## Components
 
-### 1. Reconnaissance Pipeline
-
-Automated OSINT and vulnerability scanning starting from a single domain.
-
-| Tool | Purpose |
-|------|---------|
-| crt.sh | Certificate Transparency subdomain discovery |
-| HackerTarget | API-based subdomain enumeration |
-| Knockpy | Active subdomain bruteforcing |
-| Naabu | Fast port scanning |
-| Httpx | HTTP probing and technology detection |
-| Nuclei | Template-based vulnerability scanning |
-
-📖 **[Read Recon Documentation](recon/README.RECON.md)**
-
----
-
-### 2. Graph Database
-
-Neo4j-powered attack surface mapping with multi-tenant support.
-
-```
-Domain → Subdomain → IP → Port → Service → Technology → Vulnerability → CVE
-```
-
-- **Browser UI**: http://localhost:7474
-- **Bolt Protocol**: bolt://localhost:7687
-
-📖 **[Read Graph DB Documentation](graph_db/readmes/README.GRAPH_DB.md)**
-📖 **[View Graph Schema](graph_db/readmes/GRAPH.SCHEMA.md)**
-
----
-
-### 3. MCP Tool Servers
-
-Security tools exposed via Model Context Protocol for AI agent integration.
-
-| Server | Port | Tools | Capability |
-|--------|------|-------|------------|
-| network_recon | 8000 | Curl, Naabu | HTTP requests, header inspection, fast port scanning |
-| nuclei | 8002 | Nuclei | 9,000+ vulnerability templates |
-| metasploit | 8003 | Metasploit | Exploitation, post-exploitation, sessions |
-| nmap | 8004 | Nmap | Service detection, OS fingerprinting, NSE scripts |
-
-📖 **[Read MCP Documentation](mcp/README.MCP.md)**
-
----
-
-### 4. AI Agent Orchestrator
-
-LangGraph-based autonomous agent with ReAct pattern.
-
-- **WebSocket Streaming**: Real-time updates to frontend
-- **Phase-Aware Execution**: Human approval for dangerous operations
-- **Memory Persistence**: Conversation history via MemorySaver
-- **Multi-Objective Support**: Complex attack chain planning
-- **Live Guidance**: Send steering messages to the agent while it works
-- **Stop & Resume**: Interrupt execution and resume from the last checkpoint
-
-📖 **[Read Agentic Documentation](agentic/README.AGENTIC.md)**
-📖 **[Attack Paths Architecture](agentic/README.ATTACK_PATHS.md)**
-
----
-
-### 5. Web Application
-
-Next.js dashboard for visualization and AI interaction.
-
-- **Graph Visualization**: Interactive Neo4j graph explorer
-- **AI Chat Interface**: WebSocket-based agent communication
-- **Node Inspector**: Detailed view of assets and relationships
-- **Approval Workflows**: Confirm dangerous tool executions
-
-📖 **[Read Webapp Documentation](webapp/README.WEBAPP.md)**
-
----
-
-### 6. GVM Scanner
-
-Greenbone Vulnerability Management (GVM), formerly known as OpenVAS, is an enterprise-grade network vulnerability scanner. Unlike Nuclei (which focuses on web application testing via HTTP templates), GVM performs deep network-level vulnerability assessment by probing services directly at the protocol layer — testing for misconfigurations, outdated software, default credentials, and known CVEs across every open port.
-
-- **170,000+ Network Vulnerability Tests (NVTs)** — the largest open-source vulnerability test feed, covering operating systems, network services, databases, and embedded devices.
-- **CVSS scoring and CVE mapping** — every finding includes a CVSS score, CVE references, and remediation guidance.
-- **Recon output integration** — consumes the IP addresses and hostnames discovered by the recon pipeline, eliminating the need for redundant host discovery.
-- **Graph database linkage** — GVM findings are stored as Vulnerability nodes (source="gvm") in Neo4j, linked to IP and Subdomain nodes via `HAS_VULNERABILITY` relationships, with associated CVE nodes — complementing the web-layer findings from Nuclei.
-- **Webapp integration** — triggered from the Graph page via a dedicated "GVM Scan" button (requires prior recon data). Logs stream in real-time to a log drawer with 4-phase progress tracking, and results can be downloaded as JSON.
-
-📖 **[Read GVM Documentation](gvm_scan/README.GVM.md)**
-
----
-
-### 7. GitHub Secret Hunter
-
-Standalone module that scans GitHub repositories, gists, and commit history for exposed secrets and credentials related to your target. Runs independently from the recon pipeline — triggered from the Graph page after reconnaissance completes.
-
-- **40+ secret detection patterns** — regex-based matching for AWS keys, Google Cloud credentials, database connection strings, JWT tokens, private keys, Slack/Discord/Stripe tokens, SSH keys, and more.
-- **Shannon entropy analysis** — detects high-entropy strings that may be secrets even when no regex pattern matches, reducing false negatives.
-- **Commit history scanning** — examines git diffs to find secrets that were committed and later removed but remain in version history.
-- **Organization and member scanning** — enumerates repositories under a target organization and optionally extends to repositories of individual organization members.
-- **Gist scanning** — searches public and private gists for leaked credentials.
-- **Graph database linkage** — findings are stored in Neo4j and linked to the target's attack surface graph.
-- **Webapp integration** — triggered from the Graph page via a dedicated "GitHub Hunt" button (requires prior recon data). Logs stream in real-time to a log drawer with 3-phase progress tracking, and results can be downloaded as JSON.
-
-#### Running a GitHub Secret Hunt
-
-1. Configure a **GitHub Personal Access Token** and **Target Organization** in the project settings (see [GitHub Secret Hunting parameters](#github-secret-hunting) for step-by-step token setup)
-2. Navigate to Graph page
-3. Click the **GitHub Hunt** button (enabled only when recon data exists for the project)
-4. Watch real-time logs in the GitHub Hunt logs drawer (3-phase progress: Loading Settings, Scanning Repositories, Complete)
-5. Download the results JSON when complete
-
-> **Note:** The GitHub token is used **exclusively for read-only scanning** — it searches repositories and gists for leaked secrets using pattern matching and entropy analysis. It does not modify, create, or delete any content on GitHub.
-
----
-
-### 8. Test Environments
-
-> **Status: Under Development** — Guinea pig environments are provided as reference configurations but are not yet fully integrated into the automated pipeline.
-
-Intentionally vulnerable Docker containers for safe, isolated testing. These environments let you validate the full RedAmon pipeline — from reconnaissance to exploitation — without touching any external system.
-
-| Environment | Vulnerability | Description |
-|-------------|--------------|-------------|
-| Apache 2.4.25 | CVE-2017-3167 | Authentication bypass in `mod_auth_digest`, allowing unauthorized access to protected resources |
-| Apache 2.4.49 | CVE-2021-41773 (Path Traversal + RCE) | Path normalization flaw enabling directory traversal and remote code execution via `mod_cgi` |
-
-These containers are designed to be deployed alongside the main stack so the AI agent can discover, scan, and exploit them in a controlled lab environment.
-
-📖 **[Read Guinea Pigs Documentation](guinea_pigs/README.GPIGS.md)**
-
----
-
-## Technology Stack
-
-### Frontend
-
-| Technology | Role |
-|-----------|------|
-| **Next.js** (v16) | Full-stack React framework — server-side rendering, API routes, and the project webapp |
-| **React** (v19) | Component-based UI library powering all interactive views |
-| **TypeScript** | Static typing across the entire frontend codebase |
-| **TanStack React Query** | Server state management, caching, and data synchronization |
-| **React Force Graph (2D & 3D)** | Interactive attack surface graph visualization |
-| **Three.js** | 3D rendering engine behind the 3D graph view |
-| **D3 Force** | Force-directed layout algorithms for graph positioning |
-| **React Markdown** | Rendering agent chat responses with markdown formatting |
-| **React Syntax Highlighter** | Code block highlighting in agent outputs |
-| **Lucide React** | Icon system used throughout the UI |
-
-### Backend & API
-
-| Technology | Role |
-|-----------|------|
-| **FastAPI** | Async Python web framework for the Recon Orchestrator and Agent API |
-| **Uvicorn** | ASGI server running both FastAPI services |
-| **Pydantic** | Data validation and settings management across all Python services |
-| **Docker SDK for Python** | Programmatic container lifecycle management — the Recon Orchestrator uses it to spawn and control recon, GVM, and GitHub hunt containers |
-| **SSE (Server-Sent Events)** | Real-time log streaming from recon pipeline and GVM scans to the webapp |
-| **WebSocket** | Bidirectional real-time communication between the agent and the webapp chat |
-
-### AI & LLM
-
-| Technology | Role |
-|-----------|------|
-| **LangChain** | LLM application framework — prompt management, tool binding, chain composition |
-| **LangGraph** | State machine engine implementing the ReAct (Reasoning + Acting) agent loop |
-| **OpenAI** (Direct) | Supported LLM family — GPT-5.2, GPT-5, GPT-4.1. Requires `OPENAI_API_KEY` |
-| **Anthropic** (Direct) | Supported LLM family — Claude Opus 4.6, Sonnet 4.5, Haiku 4.5. Requires `ANTHROPIC_API_KEY` |
-| **OpenAI-Compatible** | Any OpenAI-compatible endpoint (for example Ollama). Requires `OPENAI_COMPAT_BASE_URL`; optional `OPENAI_COMPAT_API_KEY` |
-| **OpenRouter** | Multi-model gateway — access 300+ models (Llama 4, Gemini 3, Mistral, Qwen, etc.) through a single API key. Uses OpenAI-compatible endpoint. Requires `OPENROUTER_API_KEY` |
-| **AWS Bedrock** | Managed AWS service — access foundation models (Claude, Titan, Llama, Cohere, etc.) via `langchain-aws`. Requires `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY` |
-| **Tavily** | AI-powered web search used by the agent for CVE research and exploit intelligence |
-| **Model Context Protocol (MCP)** | Standardized protocol for tool integration — the agent calls security tools through MCP servers |
-| **LangChain AWS** | AWS Bedrock integration — `ChatBedrockConverse` for Bedrock foundation models |
-| **LangChain MCP Adapters** | Bridges LangChain tool interface with MCP server endpoints |
-| **Text-to-Cypher** | LLM-powered natural language to Neo4j Cypher query translation |
-
-### Databases
-
-| Technology | Role |
-|-----------|------|
-| **Neo4j** (Community Edition) | Graph database — stores the entire attack surface as an interconnected knowledge graph with 17 node types and 20+ relationship types |
-| **APOC** | Neo4j plugin providing advanced procedures and functions for graph operations |
-| **PostgreSQL** (v16) | Relational database — stores project settings, user accounts, and configuration data |
-| **Prisma** | TypeScript ORM for PostgreSQL — schema management, migrations, and type-safe queries |
-| **Redis** | In-memory cache and message queue used within the GVM vulnerability scanning stack |
-
-### Security & Penetration Testing Tools
-
-| Tool | Category | Role |
-|------|----------|------|
-| **Kali Linux** | Base Platform | Penetration testing distribution used as the base Docker image for recon and MCP tool containers |
-| **Metasploit Framework** | Exploitation | Exploit execution, payload delivery, Meterpreter sessions, auxiliary scanners, and post-exploitation |
-| **Naabu** | Port Scanning | Fast SYN/CONNECT port scanner from ProjectDiscovery |
-| **Nmap** | Network Scanning | Network mapper for deep service detection, OS fingerprinting, and NSE vulnerability scripts — exposed as a dedicated MCP server |
-| **Nuclei** | Vulnerability Scanning | Template-based scanner with 9,000+ community templates — DAST fuzzing, CVE detection, misconfiguration checks |
-| **Httpx** | HTTP Probing | HTTP/HTTPS probing, technology detection, TLS inspection, and response metadata extraction |
-| **Katana** | Web Crawling | Active web crawler with JavaScript rendering — discovers URLs, endpoints, forms, and parameters |
-| **GAU** (GetAllUrls) | Passive Recon | Passive URL discovery from Wayback Machine, Common Crawl, AlienVault OTX, and URLScan.io |
-| **Kiterunner** | API Discovery | API endpoint brute-forcer using real-world Swagger/OpenAPI-derived wordlists |
-| **Knockpy** | Subdomain Discovery | Active subdomain brute-forcing tool |
-| **Wappalyzer** | Fingerprinting | Technology fingerprinting engine with 6,000+ detection rules |
-| **Interactsh** | Out-of-Band Detection | Callback server for detecting blind vulnerabilities (SSRF, XXE, blind SQLi) |
-| **Tor / Proxychains4** | Anonymity | Anonymous traffic routing for stealthy reconnaissance |
-
-### Vulnerability Assessment
-
-| Technology | Role |
-|-----------|------|
-| **GVM / OpenVAS** (Greenbone) | Network-level vulnerability scanner with 170,000+ Network Vulnerability Tests (NVTs) |
-| **ospd-openvas** | OpenVAS scanner engine — executes protocol-level probes against target services |
-| **gvmd** | GVM daemon — orchestrates scans, manages configurations, and exposes the GMP API |
-| **GitHub Secret Hunter** | Custom scanner using 40+ regex patterns and Shannon entropy analysis to detect leaked credentials in GitHub repositories |
-
-### Data Sources & Threat Intelligence
-
-| Source | Role |
-|--------|------|
-| **NVD** (National Vulnerability Database) | CVE lookup, CVSS scores, and vulnerability descriptions |
-| **MITRE CWE / CAPEC** | Weakness classification and common attack pattern mapping for discovered CVEs |
-| **Shodan InternetDB** | Passive port and service data without sending packets to the target |
-| **crt.sh** | Certificate Transparency log queries for subdomain discovery |
-| **Wayback Machine** | Historical URL archive for passive endpoint discovery |
-| **Common Crawl** | Web archive data for passive URL collection |
-| **AlienVault OTX** | Open threat intelligence feed for URL and indicator enrichment |
-| **URLScan.io** | URL scanning and analysis data |
-| **HackerTarget** | Passive subdomain enumeration API |
-| **Vulners** | Alternative vulnerability database for CVE enrichment |
-| **GitHub API** | Repository and code search for secret scanning via PyGithub |
-
-### Infrastructure & DevOps
-
-| Technology | Role |
-|-----------|------|
-| **Docker** | Container runtime — every component runs containerized with zero host dependencies |
-| **Docker Compose** (v2) | Multi-container orchestration — defines and manages the entire 12+ container stack |
-| **Docker-in-Docker (DinD)** | Architecture pattern allowing the Recon Orchestrator to spawn ephemeral scan containers |
-| **Python** (3.11) | Core language for all backend services — recon pipeline, agent, orchestrator, GVM scanner, GitHub hunter |
-| **Node.js** (v22) | JavaScript runtime for the Next.js webapp |
-| **Go** (1.25) | Build environment for compiling ProjectDiscovery tools (Naabu, Nuclei) from source |
-| **Bash / Shell** | Container entrypoint scripts, tool orchestration, and automation |
-
-### Protocols & Communication
-
-| Protocol | Role |
-|----------|------|
-| **MCP (Model Context Protocol)** | Standardized tool integration — four MCP servers (Network Recon, Nuclei, Metasploit, Nmap) running inside the Kali sandbox |
-| **SSE (Server-Sent Events)** | Unidirectional real-time streaming for recon logs, GVM scan progress, and GitHub hunt output |
-| **WebSocket** | Bidirectional real-time communication for the agent chat interface |
-| **Bolt** (Neo4j) | Binary protocol for high-performance Neo4j graph database queries |
-| **GMP** (Greenbone Management Protocol) | XML-based protocol for communicating with the GVM daemon |
-| **REST / HTTP** | Inter-service API communication between all containers |
+| Component | Description | Documentation |
+|-----------|-------------|---------------|
+| **Reconnaissance Pipeline** | Parallelized fan-out/fan-in OSINT and vulnerability scanning pipeline | [README.RECON.md](docs/readmes/README.RECON.md) |
+| **Recon Orchestrator** | Container lifecycle management via Docker SDK | [README.RECON_ORCHESTRATOR.md](docs/readmes/README.RECON_ORCHESTRATOR.md) |
+| **Docker Socket Broker** | Filtering reverse-proxy for the Docker socket: spawned scan containers reach the daemon through it, so they can only create the known tool images (allowlisted, no host mounts / privileged / arbitrary images) | n/a |
+| **Graph Database** | Neo4j attack surface mapping with multi-tenant support | [README.GRAPH_DB.md](docs/readmes/README.GRAPH_DB.md) · [GRAPH.SCHEMA.md](docs/readmes/GRAPH.SCHEMA.md) |
+| **MCP Tool Servers** | Security tools via Model Context Protocol (Kali sandbox) | [README.MCP.md](docs/readmes/README.MCP.md) |
+| **Kali Sandboxes** | One Kali container per person, started by the recon orchestrator on first need and stopped when unused: it mounts only the projects that person may run the agent on, on its own network with its own tokens | [README.KALI_SANDBOX.md](docs/readmes/README.KALI_SANDBOX.md) |
+| **AI Agent Orchestrator** | LangGraph-based autonomous agent with ReAct pattern | [README.AGENTIC_SYSTEM.md](docs/readmes/README.AGENTIC_SYSTEM.md) |
+| **CypherFix Agents** | Automated triage + code fix + GitHub PR | [README.CYPHERFIX_AGENTS.md](docs/readmes/README.CYPHERFIX_AGENTS.md) |
+| **Web Application** | Next.js dashboard for visualization and AI interaction | [README.WEBAPP.md](docs/readmes/README.WEBAPP.md) |
+| **GVM Scanner** | Greenbone/OpenVAS network vulnerability scanner (170K+ NVTs) | [README.GVM.md](docs/readmes/README.GVM.md) |
+| **Secret Multiscanner** | Deep secret scanning across 14 source kinds (git, GitHub, GitLab, Docker, Hugging Face, S3, GCS, filesystem, Jenkins, Elasticsearch, Postman, CI) with 1060 detectors, live-credential verification, and one hardened container per source running in parallel | [Wiki: Secret Multiscanner](https://github.com/samugit83/redamon/wiki/Secret-Multiscanner) |
+| **Supply-Chain Scanner** | Offline malicious/vulnerable package detection (OSV-Scanner + GuardDog + retire.js) with a hardened DIRTY/CLEAN split; 3 layers (agent tools, standalone SBOM scan, live-target recon) | [README.SUPPLY_CHAIN.md](docs/readmes/README.SUPPLY_CHAIN.md) |
+| **PostgreSQL Database** | Project settings, user accounts, configuration data | [README.POSTGRES.md](docs/readmes/README.POSTGRES.md) |
+| **Plugin Platform** | Installs signed third-party plugins and runs them isolated: the Plugin Manager and Gateway in the webapp, the plugin runner (one worker per plugin version under its own UID) and the plugin-gateway proxy on internal networks with no internet | [README.PLUGINS.md](docs/readmes/README.PLUGINS.md) · [README.PLUGIN_SDK.md](docs/readmes/README.PLUGIN_SDK.md) · [Wiki: Plugins](https://github.com/samugit83/redamon/wiki/Plugins) |
+| **Settings Registry** | The one description of every recon parameter: its unit, bounds, engagement cap, stealth profile and who may write it. Every derived list the pipeline used to keep aligned by hand is a query over it | [README.SETTINGS_REGISTRY.md](docs/readmes/README.SETTINGS_REGISTRY.md) · [Wiki: Project Settings Registry](https://github.com/samugit83/redamon/wiki/Project-Settings-Registry) |
+| **Test Environments** | Intentionally vulnerable Docker containers for safe testing | [README.GPIGS.md](docs/readmes/README.GPIGS.md) |
 
 ---
 
 ## Documentation
 
-| Component | Documentation |
-|-----------|---------------|
-| Reconnaissance | [recon/README.RECON.md](recon/README.RECON.md) |
-| Recon Orchestrator | [recon_orchestrator/README.md](recon_orchestrator/README.md) |
-| Graph Database | [graph_db/readmes/README.GRAPH_DB.md](graph_db/readmes/README.GRAPH_DB.md) |
-| Graph Schema | [graph_db/readmes/GRAPH.SCHEMA.md](graph_db/readmes/GRAPH.SCHEMA.md) |
-| PostgreSQL Database | [postgres_db/README.md](postgres_db/README.md) |
-| MCP Servers | [mcp/README.MCP.md](mcp/README.MCP.md) |
-| AI Agent | [agentic/README.AGENTIC.md](agentic/README.AGENTIC.md) |
-| EvoGraph | [agentic/README.EVOGRAPH.md](agentic/README.EVOGRAPH.md) |
-| Attack Paths | [agentic/README.ATTACK_PATHS.md](agentic/README.ATTACK_PATHS.md) |
-| Webapp | [webapp/README.WEBAPP.md](webapp/README.WEBAPP.md) |
-| GVM Scanner | [gvm_scan/README.GVM.md](gvm_scan/README.GVM.md) |
-| GitHub Secret Hunter | [github_secret_hunt/README.md](github_secret_hunt/README.md) |
-| Test Environments | [guinea_pigs/README.GPIGS.md](guinea_pigs/README.GPIGS.md) |
+| Resource | Link |
+|----------|------|
+| **Full Wiki** (user guide) | **[github.com/samugit83/redamon/wiki](https://github.com/samugit83/redamon/wiki)** |
+| **Interactive walkthroughs** (redamon.org) | **[Inside RedAmon Agent](https://www.redamon.org/how-the-agent-works)** · **[Inside the Recon Pipeline](https://www.redamon.org/how-the-recon-pipeline-works)** |
+| **Bug Bounty Coverage Audit** (397 classes, PDF) | **[Wiki: The Full Taxonomy Audit](https://raw.githubusercontent.com/wiki/samugit83/redamon/docs/RedAmon_Bug_Bounty_Coverage.pdf)** |
+| Server Deployment (single-host) | **[Wiki: Deploying to a Server](https://github.com/samugit83/redamon/wiki/Deploying-to-a-Server)** · [tooling/deploy/single-host/README.md](tooling/deploy/single-host/README.md) |
+| **Security Posture** (defense-in-depth catalog) | **[docs/readmes/README.SECURITY_POSTURE.md](docs/readmes/README.SECURITY_POSTURE.md)** |
+| Supply-Chain / Malicious-Package Detection | [docs/readmes/README.SUPPLY_CHAIN.md](docs/readmes/README.SUPPLY_CHAIN.md) |
+| Plugin Platform | **[Wiki: Plugins](https://github.com/samugit83/redamon/wiki/Plugins)** · [docs/readmes/README.PLUGINS.md](docs/readmes/README.PLUGINS.md) |
+| Writing a Plugin (SDK) | [docs/readmes/README.PLUGIN_SDK.md](docs/readmes/README.PLUGIN_SDK.md) · [redamon-plugins](https://github.com/samugit83/redamon-plugins) |
+| Threat Model (STRIDE) | [docs/readmes/README.TM.SYSTEM_OVERVIEW.md](docs/readmes/README.TM.SYSTEM_OVERVIEW.md) |
+| Security Policy | [SECURITY.md](SECURITY.md) |
+| AI-Assisted Development | **[Wiki: Ship Perfect PRs with AI](https://github.com/samugit83/redamon/wiki/AI-Assisted-Development)** |
+| Developer Guide | [docs/readmes/README.DEV.md](docs/readmes/README.DEV.md) |
+| Architecture Diagrams | [docs/readmes/ARCHITECTURE.md](docs/readmes/ARCHITECTURE.md) |
+| Technology Stack | [docs/readmes/TECH_STACK.md](docs/readmes/TECH_STACK.md) |
+| Troubleshooting | [docs/readmes/TROUBLESHOOTING.md](docs/readmes/TROUBLESHOOTING.md) |
 | Changelog | [CHANGELOG.md](CHANGELOG.md) |
 | Full Disclaimer | [DISCLAIMER.md](DISCLAIMER.md) |
+| Third-Party Licenses | [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) |
 | License | [LICENSE](LICENSE) |
-| **Wiki** | **[Full User Guide & Documentation](https://github.com/samugit83/redamon/wiki)** |
 
 ---
 
-## Data Export & Import
+## Troubleshooting
 
-RedAmon supports full project backup and restore through the web interface. Each export produces a portable ZIP archive containing all project data, which can be imported on any RedAmon instance.
-
-### What's Included in an Export
-
-| Data | Source | Description |
-|------|--------|-------------|
-| **Project Settings** | PostgreSQL | All 300+ configuration fields (scan modules, tool parameters, agent behaviour, attack paths) |
-| **Agent Conversations** | PostgreSQL | Complete chat history with the AI agent, including tool calls and responses |
-| **Attack Surface Graph** | Neo4j | All nodes (domains, subdomains, IPs, ports, services, URLs, vulnerabilities, CVEs, etc.) and their relationships |
-| **Recon Output** | Filesystem | Raw JSON output from the reconnaissance pipeline |
-| **GVM Results** | Filesystem | Raw JSON output from OpenVAS/GVM vulnerability scans |
-| **GitHub Hunt Results** | Filesystem | Raw JSON output from GitHub secret scanning |
-
-### Export a Project
-
-1. Navigate to **Projects** and select a project
-2. Open **Project Settings** (gear icon)
-3. Click the **Export** button in the header
-4. A ZIP file will download automatically
-
-### Import a Project
-
-1. Navigate to **Projects**
-2. Select the **user** who will own the imported project
-3. Click the **Import Project** button
-4. Select a previously exported ZIP file
-5. The project will be created under the selected user with all data restored
-
-> **Note**: Imported projects receive new internal IDs. The original project name, settings, conversations, and graph data are fully preserved. You can import the same backup multiple times or under different users.
+RedAmon is fully Dockerized and runs on any OS with Docker Engine 28.0.0 or newer and Docker Compose v2+. For OS-specific fixes (Linux, Windows, macOS), see **[Troubleshooting Guide](docs/readmes/TROUBLESHOOTING.md)** or the **[Wiki](https://github.com/samugit83/redamon/wiki/Troubleshooting)**.
 
 ---
 
-## Updating to a New Version
+## RedAmon HackLab
 
-When updating RedAmon to a new version, all Docker images and volumes are rebuilt from scratch. Follow these steps to preserve your data across updates.
+<table>
+<tr>
+<td width="280" align="center">
+  <a href="https://github.com/samugit83/redamon/wiki/RedAmon-HackLab">
+    <img src="docs/assets/hacklab.png" alt="RedAmon HackLab" width="260"/>
+  </a>
+</td>
+<td>
+  <h3>Want to see RedAmon think like a real pentester?</h3>
+  <p>Explore real-time live attack sessions -- every step, every pivot, every exploit -- across 15 vulnerability categories on a live target. Full session logs, decoded walkthroughs, and video recordings showing the agent autonomously compromising a multi-service server from scratch.</p>
+  <a href="https://github.com/samugit83/redamon/wiki/RedAmon-HackLab"><b>Explore the HackLab &rarr;</b></a>
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="https://github.com/samugit83/redamon/wiki/RedAmon-HackLab#community-sessions"><b>Submit your own session &rarr;</b></a>
+  <br/><sub>Got an amazing agent session on your own target? Share it with the community -- session log + YouTube video.</sub>
+</td>
+</tr>
+</table>
 
-> **Warning**: Step 4 removes all database volumes. Any data not exported will be permanently lost.
+---
 
-### Step-by-Step Update Process
+## Community Showcase
 
-**1. Export all projects**
+Videos, writeups, and real-world experiences from security professionals using RedAmon in the field. Want to be featured? See the [Content Creator](CONTRIBUTING.md#content-creator) track in CONTRIBUTING.md.
 
-Before updating, go to the web interface and export every project you want to keep:
-- Open each project's **Settings** page
-- Click **Export** to download the backup ZIP
-- Save all ZIP files in a safe location outside the project directory
+### Videos
 
-**2. Stop all containers**
+| Title | Link |
+|-------|------|
+| RedAmon v2.2.0, Social Engineering Test: Payload Delivery to Shell Access | [Watch](https://youtu.be/kVjV9K_eks4) |
+| AI Agent CVE Validation: Beyond Standard Tooling | [Watch](https://youtu.be/rypmP1SJon8) |
+| RedAmon 2.0, From 0 to 1000 GitHub Stars in 10 Days: Multi-Agent Parallel Attacks | [Watch](https://youtu.be/afViJUit0xE) |
+| Build an Autonomous AI Red Team Agent from Scratch: LangGraph + Metasploit + Neo4j Full Tutorial | [Watch](https://youtu.be/mO5CCkYlY94) |
 
-```bash
-docker compose down
-```
+### Real-World Case Studies
 
-**3. Pull the latest version**
+| Who | What | Link |
+|-----|------|------|
+| Nipun Dinudaya | Deployed RedAmon on a company website, identified a critical SQL injection vulnerability that could have caused significant data exposure | [Read on LinkedIn](https://www.linkedin.com/posts/nipun-dinudaya-6159b32bb_redamon-cybersecurity-penetrationtesting-ugcPost-7431233870253166592-aLvb) |
+| Venkata Bhargav CH S | Used RedAmon during an internship at Ascent e-Digit Solutions: hands-on reconnaissance, DNS analysis, and attack surface mapping | [Read on LinkedIn](https://www.linkedin.com/posts/venkata-bhargav-cybersecurity_cybersecurity-ethicalhacking-redteam-share-7434940660803182592-e9En) |
 
-```bash
-git pull origin master
-```
+### Community Guides
 
-**4. Remove old images, containers, and volumes**
-
-```bash
-docker compose down --rmi all --volumes
-```
-
-This removes all containers, images, and data volumes for a clean rebuild.
-
-**5. Rebuild everything from scratch**
-
-Build the core services and the on-demand tool images (recon scanner, vulnerability scanner, GitHub secret hunter):
-
-```bash
-docker compose build --no-cache
-docker compose --profile tools build --no-cache
-```
-
-**6. Start the new version**
-
-**Full stack** (with GVM/OpenVAS vulnerability scanner):
-
-```bash
-docker compose up -d
-```
-
-**Core services only** (without GVM — faster startup, lower resource usage):
-
-```bash
-docker compose up -d postgres neo4j recon-orchestrator kali-sandbox agent webapp
-```
-
-> Use the core-only option if you don't need network vulnerability scanning (GVM/OpenVAS). You can always start the GVM services later with `docker compose up -d`.
-
-**7. Wait for initialization**
-
-Wait for all services to become healthy. If using the full stack with GVM, the first launch requires ~30 minutes for vulnerability feed synchronization.
-
-```bash
-docker compose ps   # check service status
-```
-
-**8. Import your projects**
-
-Once all services are running:
-1. Open the web interface at `http://localhost:3000`
-2. Create or select a user
-3. Click **Import Project** and upload each exported ZIP file
-4. Verify that your projects, graph data, and conversations are restored
+| Who | What | Link |
+|-----|------|------|
+| MrGood | Mastering Redamon: A Comprehensive Guide to Installation on Kali Linux, addressing Kali-specific Docker challenges and security posture | [Read on Medium](https://cyberaccoon.medium.com/mastering-redamon-a-comprehensive-guide-to-installation-on-kali-linux-ea544e6f5b9f) |
+| Bogdan Caraman | How to Install RedAmon on Debian 13 (Trixie) with OpenRouter, step-by-step guide with Docker setup, static IP, and systemd automation | [Read on Blog](https://blog.bogdancaraman.com/install-redamon-debian-13-openrouter/) |
 
 ---
 
@@ -1683,21 +1030,33 @@ Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for gu
 
 ---
 
-## Maintainer
+## Maintainers
 
-**Samuele Giampieri** — creator and lead maintainer.
+**Samuele Giampieri**: creator, maintainer & AI platform architect · [LinkedIn](https://www.linkedin.com/in/samuele-giampieri-b1b67597/) · [GitHub](https://github.com/samugit83) · [Devergo Labs](https://www.devergolabs.com/)
 
-- [LinkedIn](https://www.linkedin.com/in/samuele-giampieri-b1b67597/)
-- [Devergo Labs](https://www.devergolabs.com/)
-- [GitHub](https://github.com/samugit83)
+**Ritesh Gohil**: maintainer & lead security researcher · [LinkedIn](https://www.linkedin.com/in/riteshgohil25/) · [GitHub](https://github.com/L4stPL4Y3R)
+
+---
+
+## Contact
+
+For questions, feedback, or collaboration inquiries: **samuele@redamon.org**
+
+**Sponsorship:** RedAmon is free and MIT licensed, and stays that way. If you would like to sponsor the project, write to the same address. Sponsorship helps cover development and testing costs.
 
 ---
 
 ## Legal
 
+> **Local by default; server deployment has a supported hardened path.** Out of the box RedAmon is meant to run on a **local machine** and does not include internet-facing security controls on its own. To run it on a public, internet-reachable server, use the **hardened single-host deploy** in [`tooling/deploy/single-host/`](tooling/deploy/single-host/), which puts the whole stack behind nginx + TLS, a host firewall, SSH hardening, and a single public HTTPS origin, with every internal service bound to loopback. Running the **raw** stack (without that deploy) on a public IP would expose unauthenticated internal services, so anything outside a trusted local network without the hardened deploy is entirely at your own risk.
+
 This project is released under the [MIT License](LICENSE).
 
-See [DISCLAIMER.md](DISCLAIMER.md) for full terms of use, acceptable use policy, and legal compliance requirements.
+RedAmon integrates several third-party tools under their own licenses (MIT, Apache-2.0, BSD, GPL-2.0/3.0, AGPL-3.0, LGPL, and the WPScan Public Source License). Source code for all AGPL-licensed components is available at their upstream repositories. The full inventory and license obligations are documented in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
+
+> **Commercial use note**: The Kali sandbox image bundles **WPScan**, which is governed by the WPScan Public Source License. WPScan restricts commercial use (SaaS, paid product offerings, value-added services) without a separate license from the WPScan team. Pentesting engagements and personal use are permitted. If you intend to use RedAmon in a commercial product or service, review [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) before distribution.
+
+See [DISCLAIMER.md](DISCLAIMER.md) for full terms of use, acceptable use policy, and legal compliance requirements, including the [Statement on Misuse](DISCLAIMER.md#statement-on-misuse-25-november-2026).
 
 ---
 

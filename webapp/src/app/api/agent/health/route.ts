@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
-
-const AGENT_API_BASE_URL = process.env.AGENT_API_URL || process.env.NEXT_PUBLIC_AGENT_API_URL || 'http://localhost:8080'
+import { agentFetch, AgentUnreachableError } from '@/lib/agentFetch'
+import { internalError, upstreamFailure } from '@/lib/routeErrors'
+import { requireSession } from '@/lib/session'
 
 export interface AgentHealthResponse {
   status: string
@@ -10,8 +11,13 @@ export interface AgentHealthResponse {
 }
 
 export async function GET() {
+  const session = await requireSession()
+  if (session instanceof NextResponse) return session
   try {
-    const response = await fetch(`${AGENT_API_BASE_URL}/health`)
+    // Short budget: this is the preflight the settings UI uses to decide
+    // whether to offer a Test button, so it must fail fast rather than make
+    // the operator wait out a full request timeout.
+    const response = await agentFetch('/health', {}, { timeoutMs: 5_000 })
 
     if (!response.ok) {
       return NextResponse.json(
@@ -23,10 +29,13 @@ export async function GET() {
     const data: AgentHealthResponse = await response.json()
     return NextResponse.json(data)
   } catch (error) {
-    console.error('Agent health check error:', error)
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Health check failed' },
-      { status: 500 }
-    )
+    if (error instanceof AgentUnreachableError) {
+      console.error('Agent health check: agent unreachable:', error.message, error.cause_)
+      // describeAgentFailure's sentence names the service and what to run; the
+      // code says refused/unresolved/timeout for a screenshot.
+      const { code, cause } = upstreamFailure('agent', error.cause_, error.message).body
+      return NextResponse.json({ error: error.message, code, ...(cause ? { cause } : {}) }, { status: 503 })
+    }
+    return internalError(error, 'Health check failed', { log: 'Agent health check error' })
   }
 }

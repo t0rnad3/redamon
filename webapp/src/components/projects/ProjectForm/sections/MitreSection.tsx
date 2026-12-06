@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { ChevronDown, Network } from 'lucide-react'
-import { Toggle } from '@/components/ui'
+import { Toggle, WikiInfoButton } from '@/components/ui'
 import type { Project } from '@prisma/client'
 import styles from '../ProjectForm.module.css'
 
@@ -17,16 +17,26 @@ export function MitreSection({ data, updateField }: MitreSectionProps) {
   const [isOpen, setIsOpen] = useState(true)
 
   return (
-    <div className={styles.section}>
+    <div className={`${styles.section} ${styles.formSkin}`}>
       <div className={styles.sectionHeader} onClick={() => setIsOpen(!isOpen)}>
         <h2 className={styles.sectionTitle}>
           <Network size={16} />
           MITRE ATT&CK / CWE / CAPEC
+          <WikiInfoButton target="Mitre" />
+          <span className={styles.badgePassive}>Passive</span>
         </h2>
-        <ChevronDown
-          size={16}
-          className={`${styles.sectionIcon} ${isOpen ? styles.sectionIconOpen : ''}`}
-        />
+        <div className={styles.sectionHeaderRight}>
+          <div onClick={(e) => e.stopPropagation()}>
+            <Toggle
+              checked={data.mitreEnabled}
+              onChange={(checked) => updateField('mitreEnabled', checked)}
+            />
+          </div>
+          <ChevronDown
+            size={16}
+            className={`${styles.sectionIcon} ${isOpen ? styles.sectionIconOpen : ''}`}
+          />
+        </div>
       </div>
 
       {isOpen && (
@@ -34,6 +44,8 @@ export function MitreSection({ data, updateField }: MitreSectionProps) {
           <p className={styles.sectionDescription}>
             Map discovered vulnerabilities to MITRE ATT&CK techniques, CWE weaknesses, and CAPEC attack patterns. Provides context for understanding how vulnerabilities could be exploited and prioritizing remediation efforts.
           </p>
+          {data.mitreEnabled && (
+          <>
           <div className={styles.toggleRow}>
             <div>
               <span className={styles.toggleLabel}>Auto Update Database</span>
@@ -104,6 +116,8 @@ export function MitreSection({ data, updateField }: MitreSectionProps) {
               max={168}
             />
           </div>
+          </>
+          )}
         </div>
       )}
     </div>

@@ -8,32 +8,65 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Wrench, ChevronDown, ChevronRight, Copy, Check, Loader2, CheckCircle2, XCircle } from 'lucide-react'
+import { Wrench, ChevronDown, ChevronRight, Copy, Check, Loader2, CheckCircle2, XCircle, AlertTriangle, Square } from 'lucide-react'
+import { ExternalLink } from '@/components/ui'
+import { isHttpUrl } from '@/lib/url-utils'
+import { copyText } from '@/lib/copyText'
+import { parseLibrarianTrail, trailDetail, trailText } from '@/lib/tradecraft/librarianTrail'
 import styles from './ToolExecutionCard.module.css'
 import type { ToolExecutionItem } from './AgentTimeline'
+
+const TOOL_KEY_LABEL: Record<string, string> = {
+  web_search: 'Tavily',
+  shodan: 'Shodan',
+  google_dork: 'SerpAPI',
+  execute_wpscan: 'WPScan',
+  execute_gau: 'URLScan',
+  cve_intel: 'PDCP',
+}
 
 interface ToolExecutionCardProps {
   item: ToolExecutionItem
   isExpanded: boolean
   onToggleExpand: () => void
+  missingApiKey?: boolean
+  onAddApiKey?: () => void
+  onApprove?: () => void
+  onReject?: () => void
+  /** Cancel just this running tool (same semantics as the global Stop
+   *  button, scoped to one card). Shown in the card header only while
+   *  status === 'running'. */
+  onStop?: () => void
 }
 
-export function ToolExecutionCard({ item, isExpanded, onToggleExpand }: ToolExecutionCardProps) {
+export function ToolExecutionCard({ item, isExpanded, onToggleExpand, missingApiKey, onAddApiKey, onApprove, onReject, onStop }: ToolExecutionCardProps) {
   const [copied, setCopied] = useState(false)
-  const [duration, setDuration] = useState(0)
+  const [trailOpen, setTrailOpen] = useState(false)
+  // The tool process itself is still going. A finished tool whose card is
+  // still 'running' is waiting for the agent's analysis, not for the tool.
+  const toolRunning = item.status === 'running' && !item.finished
 
-  // Calculate duration for running tools
+  // Seconds shown: 0 while awaiting approval, the recorded duration once the
+  // tool has one, a count ticked by the interval below while it runs, and
+  // otherwise whatever was shown last.
+  const itemSeconds = item.status === 'pending_approval' ? 0
+    : !toolRunning && item.duration ? Math.floor(item.duration / 1000)
+    : null
+  const [duration, setDuration] = useState(itemSeconds ?? 0)
+  const [durationFrom, setDurationFrom] = useState({ status: item.status, duration: item.duration, toolRunning })
+  if (durationFrom.status !== item.status || durationFrom.duration !== item.duration || durationFrom.toolRunning !== toolRunning) {
+    setDurationFrom({ status: item.status, duration: item.duration, toolRunning })
+    if (itemSeconds !== null) setDuration(itemSeconds)
+  }
+
   useEffect(() => {
-    if (item.status === 'running') {
-      const interval = setInterval(() => {
-        const elapsed = Date.now() - item.timestamp.getTime()
-        setDuration(Math.floor(elapsed / 1000))
-      }, 1000)
-      return () => clearInterval(interval)
-    } else if (item.duration) {
-      setDuration(Math.floor(item.duration / 1000))
-    }
-  }, [item.status, item.timestamp, item.duration])
+    if (!toolRunning) return
+    const interval = setInterval(() => {
+      const elapsed = Date.now() - item.timestamp.getTime()
+      setDuration(Math.floor(elapsed / 1000))
+    }, 1000)
+    return () => clearInterval(interval)
+  }, [item.status, item.timestamp, item.duration, toolRunning])
 
   const handleCopy = async () => {
     try {
@@ -43,7 +76,7 @@ export function ToolExecutionCard({ item, isExpanded, onToggleExpand }: ToolExec
         output: item.output_chunks.join(''),
         status: item.status,
       }
-      await navigator.clipboard.writeText(JSON.stringify(data, null, 2))
+      await copyText(JSON.stringify(data, null, 2))
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
@@ -53,6 +86,8 @@ export function ToolExecutionCard({ item, isExpanded, onToggleExpand }: ToolExec
 
   const getStatusIcon = () => {
     switch (item.status) {
+      case 'pending_approval':
+        return <Loader2 size={14} className={`${styles.statusIcon} ${styles.spinner}`} />
       case 'running':
         return <Loader2 size={14} className={`${styles.statusIcon} ${styles.spinner}`} />
       case 'success':
@@ -64,17 +99,21 @@ export function ToolExecutionCard({ item, isExpanded, onToggleExpand }: ToolExec
 
   const getStatusText = () => {
     switch (item.status) {
+      case 'pending_approval':
+        return item.approving ? 'Starting...' : 'Awaiting approval'
       case 'running':
-        return `Running... (${duration}s)`
+        return item.finished ? `Analyzing output (${duration}s)` : `Running... (${duration}s)`
       case 'success':
         return `Completed (${duration}s)`
       case 'error':
-        return 'Failed'
+        return item.interrupted ? 'Interrupted' : 'Failed'
     }
   }
 
   const getStatusClass = () => {
     switch (item.status) {
+      case 'pending_approval':
+        return styles.statusPendingApproval
       case 'running':
         return styles.statusRunning
       case 'success':
@@ -83,6 +122,11 @@ export function ToolExecutionCard({ item, isExpanded, onToggleExpand }: ToolExec
         return styles.statusError
     }
   }
+
+  // Q9.5: the librarian's trail, read from its result's header once the tool has returned.
+  const trail = item.tool_name === 'tradecraft_ask' && !toolRunning && item.status !== 'pending_approval'
+    ? parseLibrarianTrail(item.output_chunks.join(''))
+    : null
 
   // Render tool arguments as key-value pairs
   const renderToolArgs = () => {
@@ -95,7 +139,9 @@ export function ToolExecutionCard({ item, isExpanded, onToggleExpand }: ToolExec
       return (
         <div key={key} className={styles.argItem}>
           <span className={styles.argKey}>{key}:</span>
-          <span className={styles.argValue}>{valueStr}</span>
+          <span className={styles.argValue}>
+            {isHttpUrl(valueStr) ? <ExternalLink href={valueStr}>{valueStr}</ExternalLink> : valueStr}
+          </span>
         </div>
       )
     })
@@ -108,12 +154,49 @@ export function ToolExecutionCard({ item, isExpanded, onToggleExpand }: ToolExec
           <div className={styles.cardIcon}>
             <Wrench size={14} className={styles.toolIcon} />
           </div>
-          <span className={styles.titleText}>{item.tool_name}</span>
+          <span className={styles.titleText}>
+            {item.tool_name}
+            {missingApiKey && (
+              <span
+                className={styles.apiKeyMissing}
+                title={onAddApiKey
+                  ? `Set ${TOOL_KEY_LABEL[item.tool_name] || ''} API key`
+                  : `The project owner has not set the ${TOOL_KEY_LABEL[item.tool_name] || ''} API key`}
+                onClick={onAddApiKey ? (e) => { e.stopPropagation(); onAddApiKey() } : undefined}
+                role={onAddApiKey ? 'button' : undefined}
+                tabIndex={onAddApiKey ? 0 : undefined}
+              >
+                <AlertTriangle size={10} /> No {TOOL_KEY_LABEL[item.tool_name] || 'API'} key{onAddApiKey ? ' - Add' : ''}
+              </span>
+            )}
+          </span>
           <div className={styles.cardActions}>
             <div className={styles.statusBadge}>
               {getStatusIcon()}
               <span>{getStatusText()}</span>
             </div>
+            {item.status === 'pending_approval' && onApprove && (
+              <div className={styles.confirmActions}>
+                {item.approving ? (
+                  <span className={styles.allowedChip}><Check size={11} /> Allowed</span>
+                ) : (
+                  <>
+                    <button className={styles.allowBtn} onClick={(e) => { e.stopPropagation(); onApprove() }}>Allow</button>
+                    <button className={styles.denyBtn} onClick={(e) => { e.stopPropagation(); onReject?.() }}>Deny</button>
+                  </>
+                )}
+              </div>
+            )}
+            {toolRunning && onStop && (
+              <button
+                className={styles.stopButton}
+                onClick={(e) => { e.stopPropagation(); onStop() }}
+                title="Stop this tool"
+                aria-label="Stop this tool"
+              >
+                <Square size={12} fill="currentColor" />
+              </button>
+            )}
             <button
               className={styles.copyButton}
               onClick={(e) => {
@@ -134,6 +217,19 @@ export function ToolExecutionCard({ item, isExpanded, onToggleExpand }: ToolExec
             {renderToolArgs()}
           </div>
         )}
+        {trail && (
+          <div className={styles.argsPreview} data-testid="librarian-trail">
+            <button
+              type="button" className={styles.copyButton} aria-expanded={trailOpen}
+              onClick={(e) => { e.stopPropagation(); setTrailOpen(o => !o) }}
+              style={{ width: 'auto', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+            >
+              {trailOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+              {trailText(trail)}
+            </button>
+            {trailOpen && <span className={styles.argValue} data-testid="librarian-trail-detail">{trailDetail(trail)}</span>}
+          </div>
+        )}
       </div>
 
       {isExpanded && (
@@ -149,7 +245,9 @@ export function ToolExecutionCard({ item, isExpanded, onToggleExpand }: ToolExec
                     return (
                       <div key={key} className={styles.argItemExpanded}>
                         <span className={styles.argKeyExpanded}>{key}:</span>
-                        <pre className={styles.argValueExpanded}>{valueStr}</pre>
+                        <pre className={styles.argValueExpanded}>
+                          {isHttpUrl(valueStr) ? <ExternalLink href={valueStr}>{valueStr}</ExternalLink> : valueStr}
+                        </pre>
                       </div>
                     )
                   })}
@@ -163,7 +261,7 @@ export function ToolExecutionCard({ item, isExpanded, onToggleExpand }: ToolExec
             <div className={styles.section}>
               <div className={styles.sectionLabel}>
                 Raw Output
-                {item.status === 'running' && (
+                {toolRunning && (
                   <span className={styles.streamingLabel}>(streaming)</span>
                 )}
               </div>
@@ -171,7 +269,7 @@ export function ToolExecutionCard({ item, isExpanded, onToggleExpand }: ToolExec
                 <pre className={styles.codeBlock}>
                   <code>
                     {item.output_chunks.join('')}
-                    {item.status === 'running' && (
+                    {toolRunning && (
                       <span className={styles.cursor}>▋</span>
                     )}
                   </code>
